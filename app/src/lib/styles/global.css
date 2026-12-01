@@ -1,0 +1,133 @@
+:root {
+	--desk: #eae3d4;
+	--paper: #fcf8f0;
+	--paper-deep: #f4eddf;
+	--paper-raised: #fffdf8;
+	--sticky-note: #fff4c2;
+	--tape: rgb(236 222 178 / 85%);
+
+	--ink: #2a2622;
+	--ink-soft: #4a433c;
+	--muted: #6b6257;
+	--faint: #8a8075;
+
+	--rule: #d6e0e8;
+	--margin-red: #e9a99b;
+	--column-rule: #ebcfc6;
+	--edge: #dccfb6;
+	--border: #d9ccb2;
+
+	--accent: #b4471f;
+	--accent-strong: #8e3415;
+	--accent-soft: #f6e3d6;
+	--accent-border: #e0c6b5;
+
+	--success: #4f6b3a;
+	--danger: #a3261b;
+	--highlight: rgb(255 236 160 / 38%);
+	--highlight-line: #c9a24a;
+
+	--fold-ink: #6e5833;
+	--fold-crease: #c9b590;
+
+	--font-display: 'Fraunces', Georgia, serif;
+	--font-body: 'Inter', system-ui, sans-serif;
+
+	--line: 36px;
+	--ruled-lines: repeating-linear-gradient(
+		to bottom,
+		transparent 0 calc(var(--line) - 1px),
+		var(--rule) calc(var(--line) - 1px) var(--line)
+	);
+
+	--shadow-card: 0 8px 18px rgb(60 45 20 / 20%);
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+* {
+	scrollbar-width: thin;
+	scrollbar-color: var(--fold-crease) transparent;
+}
+
+body {
+	margin: 0;
+	background: var(--desk);
+	color: var(--ink);
+	font-family: var(--font-body);
+	-webkit-font-smoothing: antialiased;
+}
+
+input,
+textarea,
+select,
+button {
+	font: inherit;
+	color: inherit;
+}
+
+button {
+	cursor: pointer;
+}
+
+:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.ruled {
+	background-color: var(--paper);
+	background-image: var(--ruled-lines);
+	background-attachment: local;
+}
+
+.field {
+	min-width: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+}
+
+.field:focus-visible {
+	outline-offset: -2px;
+}
+
+.field[readonly],
+.field:disabled {
+	cursor: default;
+}
+
+select.field:disabled {
+	appearance: none;
+	opacity: 1;
+	color: inherit;
+}
+
+[data-editing='true'] .field {
+	background-color: var(--highlight);
+	box-shadow: inset 0 -1px 0 var(--highlight-line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+	}
+}
