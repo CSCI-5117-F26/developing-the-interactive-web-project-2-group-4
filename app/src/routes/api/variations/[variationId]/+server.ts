@@ -1,4 +1,4 @@
-import { error, json } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import { requireApiUser } from '#lib/server/auth/guards.ts';
 import { readBody, toObjectId } from '#lib/server/http.ts';
 import { updateVariation } from '#lib/server/repositories/variations.ts';
@@ -10,7 +10,6 @@ export const PATCH: RequestHandler = async ({ locals, params, request }) => {
 	const variationId = toObjectId(params.variationId);
 	const patch = await readBody(request, VariationPatchSchema);
 
-	const updatedAt = await updateVariation(user.id, variationId, patch);
-	if (!updatedAt) error(404, 'Variation not found');
-	return json({ updatedAt });
+	if (!(await updateVariation(user.id, variationId, patch))) error(404, 'Variation not found');
+	return new Response(null, { status: 204 });
 };

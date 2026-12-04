@@ -15,6 +15,12 @@ export const auth = betterAuth({
 	baseURL: BETTER_AUTH_URL,
 	database: mongodbAdapter(db, { client }),
 	emailAndPassword: { enabled: true },
+	user: {
+		additionalFields: {
+			favorites: { type: 'string[]', defaultValue: () => [], input: false },
+			tryLater: { type: 'string[]', defaultValue: () => [], input: false }
+		}
+	},
 	socialProviders:
 		GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET
 			? { google: { clientId: GOOGLE_CLIENT_ID, clientSecret: GOOGLE_CLIENT_SECRET } }

@@ -1,27 +1,21 @@
-import { ObjectId } from 'mongodb';
+import { ObjectId, type AnyBulkWriteOperation } from 'mongodb';
 import { getCollections } from '#lib/server/db/collections.ts';
+import type { IngredientDoc } from '#lib/server/db/schema.ts';
 import { escapeRegExp } from '#lib/utils/text.ts';
 
-const visibleTo = (userId: string) => ({ userId: { $in: [null, userId] } });
+const exactName = (name: string) => new RegExp(`^${escapeRegExp(name)}$`, 'i');
 
-export async function searchIngredientNames(
-	userId: string,
-	query: string,
-	limit = 6
-): Promise<string[]> {
+export async function searchIngredientNames(query: string, limit = 6): Promise<string[]> {
 	const needle = query.trim().toLowerCase();
 	if (!needle) return [];
 
 	const { ingredients } = await getCollections();
 	const docs = await ingredients
-		.find(
-			{ ...visibleTo(userId), nameLower: { $regex: escapeRegExp(needle) } },
-			{ projection: { name: 1, nameLower: 1 } }
-		)
+		.find({ name: { $regex: escapeRegExp(needle), $options: 'i' } }, { projection: { name: 1 } })
 		.limit(50)
 		.toArray();
 
-	const unique = new Map(docs.map((doc) => [doc.nameLower, doc.name]));
+	const unique = new Map(docs.map((doc) => [doc.name.toLowerCase(), doc.name]));
 	return [...unique.entries()]
 		.sort(([a], [b]) => {
 			const rank = Number(!a.startsWith(needle)) - Number(!b.startsWith(needle));
@@ -31,27 +25,58 @@ export async function searchIngredientNames(
 		.map(([, name]) => name);
 }
 
-export async function rememberIngredientNames(userId: string, names: string[]): Promise<void> {
-	const byLower = new Map<string, string>();
-	for (const raw of names) {
-		const name = raw.trim();
-		if (name) byLower.set(name.toLowerCase(), name);
+export async function getIngredientNames(ids: ObjectId[]): Promise<Map<string, string>> {
+	if (ids.length === 0) return new Map();
+	const { ingredients } = await getCollections();
+	const docs = await ingredients.find({ _id: { $in: ids } }, { projection: { name: 1 } }).toArray();
+	return new Map(docs.map((doc) => [doc._id.toHexString(), doc.name]));
+}
+
+export async function resolveIngredientIds(
+	lines: { name: string; unit: string }[]
+): Promise<Map<string, ObjectId>> {
+	const wanted = new Map<string, { name: string; units: Set<string> }>();
+	for (const line of lines) {
+		const name = line.name.trim();
+		if (!name) continue;
+		const key = name.toLowerCase();
+		const entry = wanted.get(key) ?? { name, units: new Set<string>() };
+		entry.units.add(line.unit);
+		wanted.set(key, entry);
 	}
-	if (byLower.size === 0) return;
+	const ids = new Map<string, ObjectId>();
+	if (wanted.size === 0) return ids;
 
 	const { ingredients } = await getCollections();
-	const known = await ingredients
-		.find({ ...visibleTo(userId), nameLower: { $in: [...byLower.keys()] } })
-		.project<{ nameLower: string }>({ nameLower: 1 })
+	const existing = await ingredients
+		.find({ name: { $in: [...wanted.values()].map((entry) => exactName(entry.name)) } })
 		.toArray();
-	for (const { nameLower } of known) byLower.delete(nameLower);
-	if (byLower.size === 0) return;
 
-	const docs = [...byLower].map(([nameLower, name]) => ({
-		_id: new ObjectId(),
-		name,
-		nameLower,
-		userId
-	}));
-	await ingredients.insertMany(docs, { ordered: false }).catch(() => undefined);
+	const updates: AnyBulkWriteOperation<IngredientDoc>[] = [];
+	for (const doc of existing) {
+		const key = doc.name.toLowerCase();
+		const entry = wanted.get(key);
+		if (!entry || ids.has(key)) continue;
+		ids.set(key, doc._id);
+		updates.push({
+			updateOne: {
+				filter: { _id: doc._id },
+				update: { $addToSet: { measurements: { $each: [...entry.units] } } }
+			}
+		});
+	}
+
+	const created: IngredientDoc[] = [];
+	for (const [key, entry] of wanted) {
+		if (ids.has(key)) continue;
+		const doc = { _id: new ObjectId(), name: entry.name, measurements: [...entry.units] };
+		ids.set(key, doc._id);
+		created.push(doc);
+	}
+
+	await Promise.all([
+		updates.length ? ingredients.bulkWrite(updates, { ordered: false }) : null,
+		created.length ? ingredients.insertMany(created, { ordered: false }) : null
+	]);
+	return ids;
 }

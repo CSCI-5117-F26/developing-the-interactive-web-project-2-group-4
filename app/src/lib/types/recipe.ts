@@ -18,13 +18,15 @@ export type StepKind = 'preparation' | 'procedure';
 export interface RecipeData {
 	id: string;
 	title: string;
+	cuisine: string;
+	course: Course;
+	durationMinutes: number | null;
 }
+
+export type RecipeFields = Omit<RecipeData, 'id'>;
 
 export interface VariationContent {
 	name: string;
-	cuisine: string;
-	course: Course;
-	duration: string;
 	image: string | null;
 	notes: string;
 	nutrition: Nutrition;
@@ -37,8 +39,7 @@ export interface VariationData extends VariationContent {
 	id: string;
 	recipeId: string;
 	number: number;
-	updatedAt: string;
 }
 
+export type RecipePatch = Partial<RecipeFields>;
 export type VariationPatch = Partial<VariationContent>;
-export type RecipePatch = Pick<RecipeData, 'title'>;

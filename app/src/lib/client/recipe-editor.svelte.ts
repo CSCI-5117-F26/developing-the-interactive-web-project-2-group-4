@@ -5,6 +5,7 @@ import type {
 	IngredientLine,
 	NutrientKey,
 	RecipeData,
+	RecipeFields,
 	RecipePatch,
 	StepKind,
 	VariationContent,
@@ -27,9 +28,7 @@ export class RecipeEditor {
 		this.recipe = $state(recipe);
 		this.variation = $state(variation);
 		this.#variationSaver = new Autosaver((patch) => saveVariation(this.variation.id, patch));
-		this.#recipeSaver = new Autosaver(async ({ title }) => {
-			if (title !== undefined) await saveRecipe(this.recipe.id, { title });
-		});
+		this.#recipeSaver = new Autosaver((patch) => saveRecipe(this.recipe.id, patch));
 	}
 
 	get saveStatus(): SaveStatus {
@@ -45,13 +44,15 @@ export class RecipeEditor {
 		if (!this.editing) void this.flush();
 	}
 
-	setTitle(title: string) {
-		this.recipe.title = title;
-		if (title.trim()) this.#recipeSaver.queue({ title: title.trim() });
+	setRecipe<K extends keyof RecipeFields>(key: K, value: RecipeFields[K]) {
+		(this.recipe as RecipeFields)[key] = value;
+		const saved = savableRecipeValue(key, value);
+		if (saved !== undefined) this.#recipeSaver.queue({ [key]: saved });
 	}
 
 	set<K extends keyof VariationContent>(key: K, value: VariationContent[K]) {
 		(this.variation as VariationContent)[key] = value;
+		if (key === 'name' && !(value as string).trim()) return;
 		this.#commit(key);
 	}
 
@@ -106,6 +107,20 @@ export class RecipeEditor {
 	#commit(key: keyof VariationContent) {
 		this.#variationSaver.queue({ [key]: $state.snapshot(this.variation[key]) });
 	}
+}
+
+function savableRecipeValue<K extends keyof RecipeFields>(
+	key: K,
+	value: RecipeFields[K]
+): RecipeFields[K] | undefined {
+	if (typeof value === 'string') {
+		const trimmed = value.trim();
+		return key === 'course' || trimmed ? (trimmed as RecipeFields[K]) : undefined;
+	}
+	if (key === 'durationMinutes') {
+		return Number.isInteger(value) && (value as number) >= 1 ? value : undefined;
+	}
+	return value;
 }
 
 export const [getRecipeEditor, setRecipeEditor] = createContext<RecipeEditor>();

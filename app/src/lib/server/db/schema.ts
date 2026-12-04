@@ -1,26 +1,55 @@
 import type { ObjectId } from 'mongodb';
-import type { VariationContent } from '#lib/types/recipe.ts';
+
+export interface VariationRef {
+	_id: ObjectId;
+	name: string;
+}
 
 export interface RecipeDoc {
 	_id: ObjectId;
-	userId: string;
-	title: string;
-	createdAt: Date;
-	updatedAt: Date;
+	authorId: ObjectId;
+	name: string;
+	description: string;
+	cuisine: string;
+	durationMinutes: number;
+	variations: VariationRef[];
+	bestVariationId?: ObjectId;
+	course?: string;
+	updatedAt?: Date;
 }
 
-export interface VariationDoc extends VariationContent {
+export interface VariationIngredient {
+	ingredientId: ObjectId;
+	quantity?: number;
+	unit?: string;
+}
+
+export interface NutritionalValue {
+	protein: number;
+	fat: number;
+	carbs: number;
+	calories: number;
+}
+
+export interface RecipeVariationDoc {
 	_id: ObjectId;
 	recipeId: ObjectId;
-	userId: string;
-	number: number;
-	createdAt: Date;
-	updatedAt: Date;
+	name: string;
+	notes?: string;
+	pictureKey?: string;
+	prep: string[];
+	steps: string[];
+	michelinStars: number;
+	likes: number;
+	visibility: boolean;
+	publicName?: string;
+	ingredients: VariationIngredient[];
+	nutritionalValue?: NutritionalValue;
+	updatedAt?: Date;
 }
 
 export interface IngredientDoc {
 	_id: ObjectId;
 	name: string;
-	nameLower: string;
-	userId: string | null;
+	measurements: string[];
 }

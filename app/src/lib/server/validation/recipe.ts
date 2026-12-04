@@ -4,7 +4,17 @@ import type { NutrientKey } from '#lib/types/recipe.ts';
 
 const text = (max: number) => v.pipe(v.string(), v.maxLength(max));
 
+const requiredText = (max: number, message: string) =>
+	v.pipe(v.string(), v.trim(), v.minLength(1, message), v.maxLength(max));
+
 const amount = v.pipe(v.number(), v.finite(), v.minValue(0), v.maxValue(LIMITS.quantity));
+
+const minutes = v.pipe(
+	v.number(),
+	v.integer(),
+	v.minValue(1, 'Duration must be at least 1 minute.'),
+	v.maxValue(LIMITS.durationMinutes)
+);
 
 const IngredientLineSchema = v.strictObject({
 	id: v.pipe(v.string(), v.minLength(1), v.maxLength(64)),
@@ -30,12 +40,23 @@ const ImageSchema = v.nullable(
 	)
 );
 
+const RecipeFieldsSchema = v.strictObject({
+	title: requiredText(LIMITS.title, 'Give the recipe a name.'),
+	cuisine: requiredText(LIMITS.shortText, 'Enter a cuisine.'),
+	course: v.picklist(COURSES),
+	durationMinutes: minutes
+});
+
+export const NewRecipeSchema = v.strictObject({
+	...RecipeFieldsSchema.entries,
+	course: v.optional(v.picklist(COURSES))
+});
+
+export const RecipePatchSchema = v.partial(RecipeFieldsSchema);
+
 export const VariationPatchSchema = v.partial(
 	v.strictObject({
-		name: text(LIMITS.shortText),
-		cuisine: text(LIMITS.shortText),
-		course: v.picklist(COURSES),
-		duration: text(LIMITS.shortText),
+		name: requiredText(LIMITS.shortText, 'Give the variation a name.'),
 		image: ImageSchema,
 		notes: text(LIMITS.notes),
 		nutrition: NutritionSchema,
@@ -44,15 +65,6 @@ export const VariationPatchSchema = v.partial(
 		procedure: StepsSchema
 	})
 );
-
-export const RecipeTitleSchema = v.strictObject({
-	title: v.pipe(
-		v.string(),
-		v.trim(),
-		v.minLength(1, 'Give the recipe a name.'),
-		v.maxLength(LIMITS.title)
-	)
-});
 
 export const NewVariationSchema = v.strictObject({
 	copyFrom: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1)))

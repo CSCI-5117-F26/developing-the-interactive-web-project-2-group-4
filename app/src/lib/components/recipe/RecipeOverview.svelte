@@ -26,7 +26,7 @@
 			value={editor.recipe.title}
 			maxlength={LIMITS.title}
 			{readonly}
-			oninput={(event) => editor.setTitle(event.currentTarget.value)}
+			oninput={(event) => editor.setRecipe('title', event.currentTarget.value)}
 		/>
 		<EditToggle
 			editing={editor.editing}
@@ -53,19 +53,19 @@
 		<LabeledBox label="Cuisine" {size}>
 			<input
 				class="field"
-				value={variation.cuisine}
-				placeholder="—"
+				value={editor.recipe.cuisine}
+				placeholder="e.g. Indian"
 				maxlength={LIMITS.shortText}
 				{readonly}
-				oninput={(event) => editor.set('cuisine', event.currentTarget.value)}
+				oninput={(event) => editor.setRecipe('cuisine', event.currentTarget.value)}
 			/>
 		</LabeledBox>
 		<LabeledBox label="Course" {size}>
 			<select
 				class="field"
-				value={variation.course}
+				value={editor.recipe.course}
 				disabled={readonly}
-				onchange={(event) => editor.set('course', event.currentTarget.value as Course)}
+				onchange={(event) => editor.setRecipe('course', event.currentTarget.value as Course)}
 			>
 				{#each COURSES as course (course)}
 					<option>{course}</option>
@@ -74,13 +74,22 @@
 		</LabeledBox>
 		<LabeledBox label="Duration" icon={size === 'md' ? 'clock' : undefined} {size}>
 			<input
-				class="field"
-				value={variation.duration}
-				placeholder="e.g. 45 min"
-				maxlength={LIMITS.shortText}
+				class="field minutes"
+				type="number"
+				min="1"
+				max={LIMITS.durationMinutes}
+				step="1"
+				inputmode="numeric"
+				aria-label="Duration in minutes"
+				value={editor.recipe.durationMinutes ?? ''}
+				placeholder="45"
 				{readonly}
-				oninput={(event) => editor.set('duration', event.currentTarget.value)}
+				oninput={(event) => {
+					const minutes = event.currentTarget.valueAsNumber;
+					editor.setRecipe('durationMinutes', Number.isNaN(minutes) ? null : minutes);
+				}}
 			/>
+			<span class="unit">min</span>
 		</LabeledBox>
 	</div>
 
@@ -174,5 +183,21 @@
 
 	select.field {
 		margin-left: -3px;
+	}
+
+	.minutes {
+		appearance: textfield;
+	}
+
+	.minutes::-webkit-inner-spin-button,
+	.minutes::-webkit-outer-spin-button {
+		appearance: none;
+		margin: 0;
+	}
+
+	.unit {
+		flex: none;
+		color: var(--ink);
+		font-weight: 500;
 	}
 </style>

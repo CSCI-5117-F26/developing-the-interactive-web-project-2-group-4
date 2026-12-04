@@ -1,46 +1,30 @@
-import { ObjectId, type Collection } from 'mongodb';
+import type { Collection } from 'mongodb';
 import { db } from './client.ts';
-import type { IngredientDoc, RecipeDoc, VariationDoc } from './schema.ts';
-import { STARTER_INGREDIENTS } from './starter-ingredients.ts';
+import type { IngredientDoc, RecipeDoc, RecipeVariationDoc } from './schema.ts';
 
 export interface Collections {
 	recipes: Collection<RecipeDoc>;
-	variations: Collection<VariationDoc>;
+	variations: Collection<RecipeVariationDoc>;
 	ingredients: Collection<IngredientDoc>;
 }
 
 const collections: Collections = {
-	recipes: db.collection<RecipeDoc>('recipes'),
-	variations: db.collection<VariationDoc>('variations'),
+	recipes: db.collection<RecipeDoc>('recipe'),
+	variations: db.collection<RecipeVariationDoc>('recipevariations'),
 	ingredients: db.collection<IngredientDoc>('ingredients')
 };
 
 let ready: Promise<void> | undefined;
 
-async function prepare({ recipes, variations, ingredients }: Collections) {
+async function prepare({ recipes, variations }: Collections) {
 	await Promise.all([
-		recipes.createIndex({ userId: 1, updatedAt: -1 }),
-		variations.createIndex({ recipeId: 1, number: 1 }, { unique: true }),
-		variations.createIndex({ userId: 1 }),
-		ingredients.createIndex({ nameLower: 1, userId: 1 }, { unique: true })
-	]);
-
-	if ((await ingredients.estimatedDocumentCount()) === 0) {
-		const docs = STARTER_INGREDIENTS.map((name) => ({
-			_id: new ObjectId(),
-			name,
-			nameLower: name.toLowerCase(),
-			userId: null
-		}));
-		await ingredients.insertMany(docs, { ordered: false }).catch(() => undefined);
-	}
+		recipes.createIndex({ authorId: 1, updatedAt: -1 }),
+		variations.createIndex({ recipeId: 1 })
+	]).catch(() => undefined);
 }
 
 export async function getCollections(): Promise<Collections> {
-	ready ??= prepare(collections).catch((error: unknown) => {
-		ready = undefined;
-		throw error;
-	});
+	ready ??= prepare(collections);
 	await ready;
 	return collections;
 }

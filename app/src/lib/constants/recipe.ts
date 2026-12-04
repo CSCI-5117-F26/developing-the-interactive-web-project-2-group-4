@@ -8,9 +8,7 @@ export const NUTRIENTS = [
 	{ key: 'calories', label: 'Calories', unit: 'kcal' },
 	{ key: 'protein', label: 'Protein', unit: 'g' },
 	{ key: 'carbs', label: 'Carbs', unit: 'g' },
-	{ key: 'fat', label: 'Fat', unit: 'g' },
-	{ key: 'fiber', label: 'Fiber', unit: 'g' },
-	{ key: 'sodium', label: 'Sodium', unit: 'mg' }
+	{ key: 'fat', label: 'Fat', unit: 'g' }
 ] as const;
 
 export const SCALES = [1, 2, 3] as const;
@@ -24,5 +22,6 @@ export const LIMITS = {
 	ingredients: 100,
 	steps: 60,
 	quantity: 100_000,
+	durationMinutes: 10_000,
 	image: 1_500_000
 } as const;
