@@ -35,5 +35,10 @@
 		"typescript": "^6.0.3",
 		"typescript-eslint": "^8.72.2",
 		"vite": "^8.3.8"
+	},
+	"dependencies": {
+		"@better-auth/mongo-adapter": "^1.7.29",
+		"better-auth": "^1.7.29",
+		"mongodb": "^7.10.0"
 	}
 }
