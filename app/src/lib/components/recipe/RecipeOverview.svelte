@@ -1,0 +1,203 @@
+<script lang="ts">
+	import TapedPhoto from '#lib/components/notebook/TapedPhoto.svelte';
+	import EditToggle from '#lib/components/ui/EditToggle.svelte';
+	import LabeledBox from '#lib/components/ui/LabeledBox.svelte';
+	import { photoToDataUrl } from '#lib/client/image.ts';
+	import { getRecipeEditor } from '#lib/client/recipe-editor.svelte.ts';
+	import { COURSES, LIMITS } from '#lib/constants/recipe.ts';
+	import type { Course } from '#lib/types/recipe.ts';
+
+	interface Props {
+		size?: 'md' | 'sm';
+	}
+
+	let { size = 'md' }: Props = $props();
+
+	const editor = getRecipeEditor();
+	const readonly = $derived(!editor.editing);
+	const variation = $derived(editor.variation);
+</script>
+
+<div class="overview {size}">
+	<div class="title-row">
+		<input
+			class="field title"
+			aria-label="Recipe title"
+			value={editor.recipe.title}
+			maxlength={LIMITS.title}
+			{readonly}
+			oninput={(event) => editor.setRecipe('title', event.currentTarget.value)}
+		/>
+		<EditToggle
+			editing={editor.editing}
+			ontoggle={() => editor.toggleEditing()}
+			subject="recipe"
+			{size}
+		/>
+	</div>
+
+	<p class="variation">
+		<input
+			class="field variation-name"
+			aria-label="Variation name"
+			placeholder="Variation name"
+			value={variation.name}
+			maxlength={LIMITS.shortText}
+			{readonly}
+			oninput={(event) => editor.set('name', event.currentTarget.value)}
+		/>
+		<span>(Variation {variation.number})</span>
+	</p>
+
+	<div class="meta">
+		<LabeledBox label="Cuisine" {size}>
+			<input
+				class="field"
+				value={editor.recipe.cuisine}
+				placeholder="e.g. Indian"
+				maxlength={LIMITS.shortText}
+				{readonly}
+				oninput={(event) => editor.setRecipe('cuisine', event.currentTarget.value)}
+			/>
+		</LabeledBox>
+		<LabeledBox label="Course" {size}>
+			<select
+				class="field"
+				value={editor.recipe.course}
+				disabled={readonly}
+				onchange={(event) => editor.setRecipe('course', event.currentTarget.value as Course)}
+			>
+				{#each COURSES as course (course)}
+					<option>{course}</option>
+				{/each}
+			</select>
+		</LabeledBox>
+		<LabeledBox label="Duration" icon={size === 'md' ? 'clock' : undefined} {size}>
+			<input
+				class="field minutes"
+				type="number"
+				min="1"
+				max={LIMITS.durationMinutes}
+				step="1"
+				inputmode="numeric"
+				aria-label="Duration in minutes"
+				value={editor.recipe.durationMinutes ?? ''}
+				placeholder="45"
+				{readonly}
+				oninput={(event) => {
+					const minutes = event.currentTarget.valueAsNumber;
+					editor.setRecipe('durationMinutes', Number.isNaN(minutes) ? null : minutes);
+				}}
+			/>
+			<span class="unit">min</span>
+		</LabeledBox>
+	</div>
+
+	<TapedPhoto
+		src={variation.image}
+		alt="Photo of {editor.recipe.title}"
+		{readonly}
+		{size}
+		onpick={async (file: File) => editor.set('image', await photoToDataUrl(file))}
+	/>
+</div>
+
+<style>
+	.overview {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+	}
+
+	.sm {
+		gap: 8px;
+	}
+
+	.title-row {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+	}
+
+	.sm .title-row {
+		gap: 8px;
+	}
+
+	.title {
+		flex: 1;
+		margin-left: -6px;
+		padding: 2px 6px;
+		font-family: var(--font-display);
+		font-size: 40px;
+		font-weight: 600;
+		line-height: 1.1;
+	}
+
+	.sm .title {
+		margin-left: 0;
+		padding: 0;
+		font-size: 26px;
+	}
+
+	.variation {
+		display: flex;
+		align-items: baseline;
+		gap: 6px;
+		min-width: 0;
+		margin: -8px 0 0;
+		color: var(--muted);
+		font-size: 17px;
+	}
+
+	.sm .variation {
+		margin: -6px 0 0;
+		font-size: 15px;
+	}
+
+	.variation-name {
+		field-sizing: content;
+		min-width: 6ch;
+		max-width: 70%;
+		margin-left: -6px;
+		padding: 2px 6px;
+		color: var(--ink-soft);
+		font-size: 19px;
+		font-weight: 500;
+	}
+
+	.sm .variation-name {
+		margin-left: 0;
+		padding: 0;
+		font-size: 16px;
+	}
+
+	.meta {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 10px;
+	}
+
+	.sm .meta {
+		gap: 6px;
+	}
+
+	select.field {
+		margin-left: -3px;
+	}
+
+	.minutes {
+		appearance: textfield;
+	}
+
+	.minutes::-webkit-inner-spin-button,
+	.minutes::-webkit-outer-spin-button {
+		appearance: none;
+		margin: 0;
+	}
+
+	.unit {
+		flex: none;
+		color: var(--ink);
+		font-weight: 500;
+	}
+</style>

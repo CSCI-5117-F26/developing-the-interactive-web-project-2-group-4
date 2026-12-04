@@ -1,0 +1,133 @@
+import { ObjectId } from 'mongodb';
+import { getCollections } from '#lib/server/db/collections.ts';
+import { toVariationData } from '#lib/server/db/mappers.ts';
+import type { RecipeVariationDoc, VariationIngredient } from '#lib/server/db/schema.ts';
+import type { Nutrition, VariationData, VariationPatch } from '#lib/types/recipe.ts';
+import { getIngredientNames, resolveIngredientIds } from './ingredients.ts';
+import { findOwnedRecipe } from './ownership.ts';
+
+export function newVariationDoc(recipeId: ObjectId, name: string): RecipeVariationDoc {
+	return {
+		_id: new ObjectId(),
+		recipeId,
+		name,
+		prep: [],
+		steps: [],
+		michelinStars: 0,
+		likes: 0,
+		visibility: false,
+		ingredients: [],
+		updatedAt: new Date()
+	};
+}
+
+export async function getVariationByNumber(
+	userId: string,
+	recipeId: ObjectId,
+	number: number
+): Promise<VariationData | null> {
+	const recipe = await findOwnedRecipe(userId, recipeId);
+	const ref = recipe?.variations[number - 1];
+	if (!ref) return null;
+
+	const { variations } = await getCollections();
+	const doc = await variations.findOne({ _id: ref._id, recipeId });
+	if (!doc) return null;
+
+	const names = await getIngredientNames((doc.ingredients ?? []).map((item) => item.ingredientId));
+	return toVariationData(doc, number, names);
+}
+
+export async function updateVariation(
+	userId: string,
+	variationId: ObjectId,
+	patch: VariationPatch
+): Promise<boolean> {
+	const { variations, recipes } = await getCollections();
+	const current = await variations.findOne({ _id: variationId }, { projection: { recipeId: 1 } });
+	if (!current || !(await findOwnedRecipe(userId, current.recipeId))) return false;
+
+	const updatedAt = new Date();
+	const set: Partial<RecipeVariationDoc> = { updatedAt };
+	const unset: Partial<Record<keyof RecipeVariationDoc, ''>> = {};
+
+	if (patch.name !== undefined) set.name = patch.name;
+	if (patch.notes !== undefined) set.notes = patch.notes;
+	if (patch.image !== undefined) {
+		if (patch.image) set.pictureKey = patch.image;
+		else unset.pictureKey = '';
+	}
+	if (patch.preparation !== undefined) set.prep = nonBlank(patch.preparation);
+	if (patch.procedure !== undefined) set.steps = nonBlank(patch.procedure);
+	if (patch.nutrition !== undefined) {
+		const value = completeNutrition(patch.nutrition);
+		if (value) set.nutritionalValue = value;
+		else unset.nutritionalValue = '';
+	}
+	if (patch.ingredients !== undefined) {
+		const lines = patch.ingredients.filter((line) => line.name.trim());
+		const ids = await resolveIngredientIds(lines);
+		set.ingredients = lines.map((line): VariationIngredient => {
+			const ingredientId = ids.get(line.name.trim().toLowerCase());
+			if (!ingredientId) throw new Error(`Ingredient "${line.name}" could not be saved.`);
+			return line.quantity > 0
+				? { ingredientId, quantity: line.quantity, unit: line.unit }
+				: { ingredientId, unit: line.unit };
+		});
+	}
+
+	await variations.updateOne(
+		{ _id: variationId },
+		Object.keys(unset).length ? { $set: set, $unset: unset } : { $set: set }
+	);
+
+	const recipeSet: Record<string, unknown> = { updatedAt };
+	if (patch.name !== undefined) recipeSet['variations.$[ref].name'] = patch.name;
+	await recipes.updateOne(
+		{ _id: current.recipeId },
+		{ $set: recipeSet },
+		patch.name !== undefined ? { arrayFilters: [{ 'ref._id': variationId }] } : {}
+	);
+	return true;
+}
+
+export async function createVariation(
+	userId: string,
+	recipeId: ObjectId,
+	copyFrom?: number
+): Promise<number | null> {
+	const recipe = await findOwnedRecipe(userId, recipeId);
+	if (!recipe) return null;
+
+	const { variations, recipes } = await getCollections();
+	const number = recipe.variations.length + 1;
+	const doc = newVariationDoc(recipeId, `Variation ${number}`);
+
+	const sourceRef = copyFrom ? recipe.variations[copyFrom - 1] : undefined;
+	const source = sourceRef ? await variations.findOne({ _id: sourceRef._id, recipeId }) : null;
+	if (source) {
+		const { notes, pictureKey, prep, steps, ingredients, nutritionalValue } = source;
+		Object.assign(doc, { prep, steps, ingredients });
+		if (notes !== undefined) doc.notes = notes;
+		if (pictureKey !== undefined) doc.pictureKey = pictureKey;
+		if (nutritionalValue !== undefined) doc.nutritionalValue = nutritionalValue;
+		doc.name = `${source.name} (copy)`;
+	}
+
+	await variations.insertOne(doc);
+	await recipes.updateOne(
+		{ _id: recipeId },
+		{ $push: { variations: { _id: doc._id, name: doc.name } }, $set: { updatedAt: new Date() } }
+	);
+	return number;
+}
+
+function nonBlank(items: string[]): string[] {
+	return items.filter((item) => item.trim());
+}
+
+function completeNutrition(nutrition: Nutrition) {
+	const { calories, protein, carbs, fat } = nutrition;
+	if (calories === null || protein === null || carbs === null || fat === null) return null;
+	return { calories, protein, carbs, fat };
+}

@@ -1,0 +1,37 @@
+import type { RecipePatch, VariationPatch } from '#lib/types/recipe.ts';
+
+export class ApiError extends Error {
+	readonly status: number;
+	constructor(status: number, message: string) {
+		super(message);
+		this.status = status;
+	}
+}
+
+const KEEPALIVE_LIMIT = 60_000;
+
+async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
+	const body = typeof init.body === 'string' ? init.body : undefined;
+	const response = await fetch(url, {
+		...init,
+		keepalive: body !== undefined && body.length < KEEPALIVE_LIMIT,
+		headers: { 'content-type': 'application/json', ...init.headers }
+	});
+	if (!response.ok) {
+		const data = (await response.json().catch(() => null)) as { message?: string } | null;
+		throw new ApiError(response.status, data?.message ?? response.statusText);
+	}
+	return (response.status === 204 ? undefined : await response.json()) as T;
+}
+
+export async function saveVariation(variationId: string, patch: VariationPatch): Promise<void> {
+	await request(`/api/variations/${variationId}`, { method: 'PATCH', body: JSON.stringify(patch) });
+}
+
+export async function saveRecipe(recipeId: string, patch: RecipePatch): Promise<void> {
+	await request(`/api/recipes/${recipeId}`, { method: 'PATCH', body: JSON.stringify(patch) });
+}
+
+export function searchIngredients(query: string, signal?: AbortSignal): Promise<string[]> {
+	return request(`/api/ingredients?q=${encodeURIComponent(query)}`, { signal });
+}
