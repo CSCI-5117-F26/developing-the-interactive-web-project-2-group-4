@@ -1,31 +1,36 @@
-import { betterAuth } from 'better-auth';
-import { mongodbAdapter } from 'better-auth/adapters/mongodb';
-import { sveltekitCookies } from 'better-auth/svelte-kit';
-import { getRequestEvent } from '$app/server';
 import {
 	BETTER_AUTH_SECRET,
 	BETTER_AUTH_URL,
-	GOOGLE_CLIENT_ID,
-	GOOGLE_CLIENT_SECRET
+	MONGODB_DB,
+	MONGODB_URI
 } from '$app/env/private';
-import { client, db } from '#lib/server/db/client.ts';
+import { mongodbAdapter } from '@better-auth/mongo-adapter';
+import { betterAuth } from 'better-auth';
+import { MongoClient } from 'mongodb';
 
-export const auth = betterAuth({
-	secret: BETTER_AUTH_SECRET,
-	baseURL: BETTER_AUTH_URL,
-	database: mongodbAdapter(db, { client }),
-	emailAndPassword: { enabled: true },
-	user: {
-		additionalFields: {
-			favorites: { type: 'string[]', defaultValue: () => [], input: false },
-			tryLater: { type: 'string[]', defaultValue: () => [], input: false }
-		}
-	},
-	socialProviders:
-		GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET
-			? { google: { clientId: GOOGLE_CLIENT_ID, clientSecret: GOOGLE_CLIENT_SECRET } }
-			: {},
-	plugins: [sveltekitCookies(getRequestEvent)]
-});
+function createAuth() {
+	if (!MONGODB_URI || !MONGODB_DB|| !BETTER_AUTH_SECRET || !BETTER_AUTH_URL) {
+		throw new Error('Set the MongoDB and Better Auth variables in app/.env.');
+	}
 
-export type AuthSession = typeof auth.$Infer.Session;
+	const client = new MongoClient(MONGODB_URI);
+
+	return betterAuth({
+		baseURL: BETTER_AUTH_URL,
+		secret: BETTER_AUTH_SECRET,
+		database: mongodbAdapter(client.db(MONGODB_DB), { client }),
+		emailAndPassword: { enabled: true },
+		user: { modelName: 'auth_users' },
+		session: { modelName: 'auth_sessions' },
+		account: { modelName: 'auth_accounts' },
+		verification: { modelName: 'auth_verifications' }
+	});
+}
+
+let auth: ReturnType<typeof createAuth> | undefined;
+
+export function getAuth() {
+	return (auth ??= createAuth());
+}
+
+export type AuthSession = ReturnType<typeof createAuth>['$Infer']['Session'];
