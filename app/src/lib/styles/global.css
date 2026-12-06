@@ -103,6 +103,24 @@ button {
 	background: transparent;
 }
 
+.text-action {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font-size: 17px;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.text-action:hover {
+	text-decoration: underline;
+	text-underline-offset: 4px;
+}
+
 .field:focus-visible {
 	outline-offset: -2px;
 }

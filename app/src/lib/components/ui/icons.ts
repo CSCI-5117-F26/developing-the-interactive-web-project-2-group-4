@@ -17,7 +17,11 @@ export const ICONS = {
 	knife: ['M3 20L14 9', 'M14 9l4-4 2 2-4 4', 'M3 20h18'],
 	pot: ['M4 11h16v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6z', 'M9 7c0-1.5 1-2 1-3.5M14 7c0-1.5 1-2 1-3.5'],
 	nutrition: ['M12 3v18', 'M5 9h14', 'M7 15h10', circle(12, 12, 9)],
-	notes: ['M5 3h10l4 4v14H5z', 'M9 11h6M9 15h6']
+	notes: ['M5 3h10l4 4v14H5z', 'M9 11h6M9 15h6'],
+	heart: ['M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z'],
+	compass: [circle(12, 12, 9), 'M15.5 8.5l-2 5-5 2 2-5z'],
+	arrowRight: ['M5 12h14', 'M13 6l6 6-6 6'],
+	chevronDown: ['M6 9l6 6 6-6']
 } satisfies Record<string, string[]>;
 
 export type IconName = keyof typeof ICONS;

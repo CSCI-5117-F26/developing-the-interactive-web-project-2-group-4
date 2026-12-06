@@ -1,5 +1,8 @@
+import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ locals }) => ({
-	user: locals.user ? { name: locals.user.name } : null
-});
+export const load: PageServerLoad = ({ locals }) => {
+	if (locals.user) redirect(303, '/home');
+
+	return { user: null as { name: string } | null };
+};

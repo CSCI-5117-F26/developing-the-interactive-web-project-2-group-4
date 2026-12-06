@@ -1,0 +1,113 @@
+<script lang="ts">
+	import { invalidateAll } from '$app/navigation';
+	import { authClient } from '#lib/auth-client.js';
+	import ProfileButton from '#lib/components/layout/ProfileButton.svelte';
+
+	interface Props {
+		user: { name: string; image: string | null };
+	}
+
+	let { user }: Props = $props();
+	let signingOut = $state(false);
+	let signOutError = $state('');
+
+	async function signOut() {
+		signingOut = true;
+		signOutError = '';
+
+		try {
+			const { error } = await authClient.signOut();
+
+			if (error) {
+				signOutError = error.message || 'Could not sign out. Please try again.';
+				return;
+			}
+
+			await invalidateAll();
+		} catch {
+			signOutError = 'Could not sign out. Please try again.';
+		} finally {
+			signingOut = false;
+		}
+	}
+</script>
+
+<header>
+	<div class="inner">
+		<a class="brand" href="/home">Yes, Chef!</a>
+		<div class="account">
+			<button type="button" onclick={signOut} disabled={signingOut}>
+				{signingOut ? 'Signing out…' : 'Sign out'}
+			</button>
+			<ProfileButton name={user.name} image={user.image} />
+		</div>
+	</div>
+	{#if signOutError}<p role="alert">{signOutError}</p>{/if}
+</header>
+
+<style>
+	header {
+		border-bottom: 1px solid var(--border);
+		background: var(--paper);
+	}
+
+	.inner {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 18px clamp(20px, 4vw, 64px);
+	}
+
+	.brand {
+		color: var(--accent-strong);
+		font-size: 26px;
+		font-weight: 800;
+		letter-spacing: -0.02em;
+		text-decoration: none;
+	}
+
+	.account {
+		display: flex;
+		align-items: center;
+		gap: 24px;
+	}
+
+	button {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--ink-soft);
+		font-size: 16px;
+		font-weight: 500;
+	}
+
+	button:hover {
+		color: var(--accent-strong);
+	}
+
+	button:disabled {
+		cursor: default;
+		opacity: 0.6;
+	}
+
+	p {
+		margin: 0;
+		padding: 0 clamp(20px, 4vw, 64px) 12px;
+		color: var(--danger);
+		text-align: right;
+	}
+
+	@media (max-width: 699px) {
+		.inner {
+			padding-block: 14px;
+		}
+
+		.brand {
+			font-size: 22px;
+		}
+
+		.account {
+			gap: 16px;
+		}
+	}
+</style>

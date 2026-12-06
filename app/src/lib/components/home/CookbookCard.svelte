@@ -1,0 +1,185 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import Icon from '#lib/components/ui/Icon.svelte';
+	import type { Cookbook } from '#lib/constants/home.ts';
+
+	interface Props {
+		cookbook: Cookbook;
+		featured?: boolean;
+		actions?: Snippet;
+	}
+
+	let { cookbook, featured = false, actions }: Props = $props();
+</script>
+
+<svelte:element
+	this={actions ? 'article' : 'a'}
+	href={actions ? undefined : cookbook.href}
+	class={['card', featured && 'featured']}
+>
+	<span class="ribbon" aria-hidden="true"></span>
+	<span class="icon"><Icon name={cookbook.icon} size={featured ? 26 : 20} /></span>
+
+	<div class="label">
+		<p class="eyebrow">{cookbook.eyebrow}</p>
+		<h2>{cookbook.title}</h2>
+	</div>
+
+	{#if actions}
+		<footer class="actions">{@render actions()}</footer>
+	{/if}
+</svelte:element>
+
+<style>
+	.card {
+		--spine: 26px;
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		gap: 24px;
+		min-height: 270px;
+		padding: 28px 32px 28px calc(var(--spine) + 28px);
+		border-radius: 2px 14px 14px 2px;
+		background: var(--paper-raised);
+		color: var(--ink);
+		text-decoration: none;
+		box-shadow:
+			3px 3px 0 var(--paper-raised),
+			4px 4px 0 var(--edge),
+			7px 7px 0 var(--paper-raised),
+			8px 8px 0 var(--edge),
+			var(--shadow-card);
+		transition: transform 150ms ease;
+	}
+
+	a.card:hover {
+		transform: translateY(-3px);
+	}
+
+	.card::before {
+		content: '';
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: var(--spine);
+		border-radius: 2px 0 0 2px;
+		background-image: linear-gradient(
+			to bottom,
+			transparent 24px,
+			rgb(255 255 255 / 30%) 24px 26px,
+			transparent 26px calc(100% - 26px),
+			rgb(255 255 255 / 30%) calc(100% - 26px) calc(100% - 24px),
+			transparent calc(100% - 24px)
+		);
+		background-color: var(--accent-strong);
+	}
+
+	.ribbon {
+		position: absolute;
+		top: -4px;
+		right: 32px;
+		width: 18px;
+		height: 46px;
+		background: var(--accent-strong);
+		clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+	}
+
+	.icon {
+		display: grid;
+		place-items: center;
+		width: 50px;
+		height: 50px;
+		border-radius: 10px;
+		background: var(--accent-soft);
+		color: var(--accent-strong);
+	}
+
+	.label {
+		margin-top: auto;
+		padding: 18px 20px;
+		border: 1px solid var(--border);
+		border-radius: 6px;
+	}
+
+	.eyebrow {
+		margin: 0;
+		color: var(--ink-soft);
+		font-size: 13px;
+		font-weight: 600;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+	}
+
+	h2 {
+		margin: 4px 0 0;
+		font-size: 30px;
+		font-weight: 800;
+		letter-spacing: -0.02em;
+		line-height: 1.1;
+	}
+
+	.featured {
+		grid-row: span 2;
+		background: var(--accent-strong);
+		color: white;
+	}
+
+	.featured::before {
+		background-color: color-mix(in srgb, var(--accent-strong), black 25%);
+	}
+
+	.featured .ribbon {
+		background: var(--accent-soft);
+	}
+
+	.featured .icon {
+		width: 60px;
+		height: 60px;
+		background: rgb(255 255 255 / 15%);
+		color: white;
+	}
+
+	.featured .label {
+		margin-block: auto;
+		padding: 28px;
+		border-color: rgb(255 255 255 / 55%);
+	}
+
+	.featured h2 {
+		font-size: 46px;
+	}
+
+	.featured .eyebrow {
+		color: rgb(255 255 255 / 88%);
+	}
+
+	.actions {
+		display: flex;
+		flex-direction: column;  
+		align-items: flex-start;
+		gap: 14px;
+	}
+
+	@media (max-width: 699px) {
+		.card {
+			min-height: 190px;
+			padding: 22px 22px 22px calc(var(--spine) + 20px);
+		}
+
+		.featured {
+			grid-row: auto;
+			min-height: 340px;
+		}
+
+		.featured .label {
+			padding: 20px;
+		}
+
+		h2 {
+			font-size: 26px;
+		}
+
+		.featured h2 {
+			font-size: 36px;
+		}
+	}
+</style>
