@@ -136,7 +136,7 @@
 
 	.import-error {
 		margin: 8px 0 0;
-		color: var(--danger);
+		color: #fff;
 		font-size: 14px;
 	}
 </style>

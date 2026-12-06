@@ -109,6 +109,10 @@
 		gap: 14px;
 	}
 
+	.md {
+		min-height: 0;
+	}
+
 	.sm {
 		gap: 8px;
 	}

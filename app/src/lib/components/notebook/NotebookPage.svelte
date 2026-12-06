@@ -5,13 +5,14 @@
 	interface Props {
 		header?: Snippet;
 		fill?: boolean;
+		lined?: boolean;
 		children: Snippet;
 	}
 
-	let { header, fill = false, children }: Props = $props();
+	let { header, fill = false, lined = true, children }: Props = $props();
 </script>
 
-<div class="page" class:fill>
+<div class="page" class:fill class:lined>
 	<FoldedCorner />
 	{#if header}
 		<header>{@render header()}</header>
@@ -25,10 +26,13 @@
 		position: relative;
 		border-radius: 0 8px 8px 8px;
 		background-color: var(--paper);
-		background-image: var(--ruled-lines);
 		box-shadow:
 			0 1px 0 var(--border),
 			0 18px 40px rgb(60 45 20 / 14%);
+	}
+
+	.lined {
+		background-image: var(--ruled-lines);
 	}
 
 	.fill {

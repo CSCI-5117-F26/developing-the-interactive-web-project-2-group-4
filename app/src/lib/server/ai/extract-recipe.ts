@@ -1,12 +1,20 @@
 
 import { GEMINI_API_KEY } from '$app/env/private';
-import { GoogleGenAI, Type, type Schema } from '@google/genai';
+import { ApiError, GoogleGenAI, Type, type Schema } from '@google/genai';
 import { error } from '@sveltejs/kit';
 import * as v from 'valibot';
 import { COURSES, UNITS } from '#lib/constants/recipe.ts';
 import { ExtractedRecipeSchema, type ExtractedRecipe } from '#lib/server/validation/recipe.ts';
 
-const MODEL = 'gemini-3.5-flash';
+const MODEL = 'gemini-3.5-flash-lite';
+const ATTEMPTS = 3;
+const TIMEOUT_MS = 45_000;
+
+function isBusy(err: unknown): boolean {
+	return err instanceof ApiError && (err.status === 503 || err.status === 429);
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 let client: GoogleGenAI | undefined;
 
@@ -73,25 +81,52 @@ const RESPONSE_SCHEMA: Schema = {
 	]
 };
 
+async function generate(image: { mimeType: string; base64: string }): Promise<string | undefined> {
+	const abortSignal = AbortSignal.timeout(TIMEOUT_MS);
+	for (let attempt = 1; ; attempt++) {
+		try {
+			const response = await getClient().models.generateContent({
+				model: MODEL,
+				contents: [
+					{
+						role: 'user',
+						parts: [
+							{ inlineData: { mimeType: image.mimeType, data: image.base64 } },
+							{ text: PROMPT }
+						]
+					}
+				],
+				config: {
+					responseMimeType: 'application/json',
+					responseSchema: RESPONSE_SCHEMA,
+					abortSignal
+				}
+			});
+			return response.text;
+		} catch (err) {
+			if (!isBusy(err) || attempt >= ATTEMPTS) throw err;
+			console.warn(`Gemini ${MODEL} busy (attempt ${attempt}/${ATTEMPTS}).`);
+			// Wait 1 s, then 2 s, before trying again.
+			await sleep(1000 * 2 ** (attempt - 1));
+		}
+	}
+}
+
 export async function extractRecipe(image: {
 	mimeType: string;
 	base64: string;
 }): Promise<ExtractedRecipe> {
 	let raw: string | undefined;
 	try {
-		const response = await getClient().models.generateContent({
-			model: MODEL,
-			contents: [
-				{
-					role: 'user',
-					parts: [{ inlineData: { mimeType: image.mimeType, data: image.base64 } }, { text: PROMPT }]
-				}
-			],
-			config: { responseMimeType: 'application/json', responseSchema: RESPONSE_SCHEMA }
-		});
-		raw = response.text;
+		raw = await generate(image);
 	} catch (err) {
-		console.error('Gemini error:', err); 
+		console.error('Gemini error:', err);
+		if (isBusy(err)) {
+			error(503, 'Gemini is busy right now. Please wait a minute and try again.');
+		}
+		if (err instanceof Error && (err.name === 'AbortError' || err.name === 'TimeoutError')) {
+			error(504, 'Reading the recipe took too long. Please try again.');
+		}
 		error(502, 'The AI request failed. Please try again.');
 	}
 

@@ -6,7 +6,7 @@
 		placeholder?: string;
 	}
 
-	let { action = '/search', placeholder = 'Search recipes…' }: Props = $props();
+	let { action = '/search', placeholder = 'Search' }: Props = $props();
 </script>
 
 <form role="search" method="GET" {action}>

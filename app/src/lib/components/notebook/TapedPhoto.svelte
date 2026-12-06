@@ -103,6 +103,17 @@
 		transform: rotate(-0.8deg);
 	}
 
+	.md {
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+	}
+
+	.md .frame {
+		flex: 0 1 auto;
+		min-height: 96px;
+	}
+
 	.sm .frame {
 		aspect-ratio: auto;
 		height: 112px;

@@ -20,16 +20,18 @@
 
 <div class="desk">
 	<div class="book">
-		<NotebookPage {header}>
+		<NotebookPage {header} fill lined={false}>
 			<div class="spread">
 				<section class="leaf left" aria-label="About this dish">
 					<span class="margin-line" aria-hidden="true"></span>
 					<RecipeOverview />
-					<Tabs tabs={DETAIL_SECTIONS} bind:value={detail} label="Notes and nutrition">
-						{#snippet children(id)}
-							<RecipeSection {id} height={6} />
-						{/snippet}
-					</Tabs>
+					<div class="pane details">
+						<Tabs tabs={DETAIL_SECTIONS} bind:value={detail} label="Notes and nutrition">
+							{#snippet children(id)}
+								<RecipeSection {id} />
+							{/snippet}
+						</Tabs>
+					</div>
 				</section>
 
 				<section class="leaf right" aria-label="Cooking">
@@ -37,11 +39,13 @@
 						<SaveIndicator />
 						<BatchSizeControl />
 					</div>
-					<Tabs tabs={COOKING_SECTIONS} bind:value={cooking} label="Cooking">
-						{#snippet children(id)}
-							<RecipeSection {id} height={17} />
-						{/snippet}
-					</Tabs>
+					<div class="pane">
+						<Tabs tabs={COOKING_SECTIONS} bind:value={cooking} label="Cooking">
+							{#snippet children(id)}
+								<RecipeSection {id} />
+							{/snippet}
+						</Tabs>
+					</div>
 				</section>
 			</div>
 		</NotebookPage>
@@ -50,18 +54,24 @@
 
 <style>
 	.desk {
-		min-height: 100vh;
-		padding: 32px 24px;
+		display: flex;
+		height: 100vh;
+		height: 100dvh;
+		min-height: 600px;
+		padding: clamp(8px, 1.5vh, 16px) clamp(10px, 1vw, 16px);
 	}
 
 	.book {
-		max-width: 1280px;
-		margin: 0 auto;
+		flex: 1;
+		min-width: 0;
 	}
 
 	.spread {
 		display: grid;
+		flex: 1;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-rows: minmax(0, 1fr);
+		min-height: 0;
 	}
 
 	.leaf {
@@ -70,7 +80,8 @@
 		flex-direction: column;
 		gap: 14px;
 		min-width: 0;
-		padding: 24px 36px 36px 44px;
+		min-height: 0;
+		padding: clamp(14px, 2.5vh, 24px) 36px clamp(16px, 3vh, 32px) 44px;
 	}
 
 	.left {
@@ -90,9 +101,21 @@
 
 	.toolbar {
 		display: flex;
+		flex: none;
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
 		gap: 12px;
+	}
+
+	.pane {
+		display: flex;
+		flex: 1 1 0;
+		flex-direction: column;
+		min-height: 0;
+	}
+
+	.details {
+		min-height: calc(var(--line) * 3 + 56px);
 	}
 </style>

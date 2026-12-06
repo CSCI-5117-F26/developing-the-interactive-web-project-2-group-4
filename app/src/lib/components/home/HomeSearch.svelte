@@ -9,7 +9,7 @@
 		<input
 			type="search"
 			name="q"
-			placeholder="Search recipes, ingredients or notes"
+			placeholder="Search"
 			autocomplete="off"
 		/>
 	</label>

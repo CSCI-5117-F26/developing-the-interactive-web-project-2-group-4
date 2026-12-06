@@ -52,6 +52,7 @@
 <style>
 	.tabs {
 		display: flex;
+		flex: none;
 		gap: 26px;
 		border-bottom: 1px solid var(--edge);
 		background: var(--paper);
@@ -74,7 +75,12 @@
 		font-weight: 600;
 	}
 
+	/* Grows to fill a flex-column parent, so a section inside can fill it too. */
 	.panel {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-height: 0;
 		margin-top: 14px;
 	}
 </style>
