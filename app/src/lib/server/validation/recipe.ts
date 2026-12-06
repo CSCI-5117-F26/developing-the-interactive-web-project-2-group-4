@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import { COURSES, LIMITS, NUTRIENTS, UNITS } from '#lib/constants/recipe.ts';
+import { COURSES, DEFAULT_COURSE, LIMITS, NUTRIENTS, UNITS } from '#lib/constants/recipe.ts';
 import type { NutrientKey } from '#lib/types/recipe.ts';
 
 const text = (max: number) => v.pipe(v.string(), v.maxLength(max));
@@ -69,3 +69,37 @@ export const VariationPatchSchema = v.partial(
 export const NewVariationSchema = v.strictObject({
 	copyFrom: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1)))
 });
+
+const clipped = (max: number) =>
+	v.pipe(
+		v.string(),
+		v.trim(),
+		v.transform((value) => value.slice(0, max))
+	);
+
+const clippedList = <T extends v.GenericSchema>(item: T, max: number) =>
+	v.pipe(
+		v.array(item),
+		v.transform((list) => list.slice(0, max))
+	);
+
+export const ExtractedRecipeSchema = v.object({
+	isRecipe: v.boolean(),
+	title: clipped(LIMITS.title),
+	cuisine: clipped(LIMITS.shortText),
+	course: v.fallback(v.picklist(COURSES), DEFAULT_COURSE),
+	durationMinutes: v.fallback(minutes, 30),
+	ingredients: clippedList(
+		v.object({
+			name: clipped(LIMITS.ingredientName),
+			quantity: v.fallback(amount, 0),
+			unit: v.fallback(v.picklist(UNITS), 'pcs')
+		}),
+		LIMITS.ingredients
+	),
+	preparation: clippedList(clipped(LIMITS.step), LIMITS.steps),
+	procedure: clippedList(clipped(LIMITS.step), LIMITS.steps),
+	notes: clipped(LIMITS.notes)
+});
+
+export type ExtractedRecipe = v.InferOutput<typeof ExtractedRecipeSchema>;

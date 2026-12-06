@@ -10,9 +10,9 @@ export interface Cookbook {
 
 export interface AddRecipeOption {
 	label: string;
-	hint: string;
 	icon: IconName;
 	href: string;
+	upload?: boolean; 
 }
 
 export const FEATURED_COOKBOOK: Cookbook = {
@@ -31,6 +31,6 @@ export const COOKBOOKS: Cookbook[] = [
 ];
 
 export const ADD_RECIPE_OPTIONS: AddRecipeOption[] = [
-	{ label: 'Write it out', hint: 'Type the recipe in yourself', icon: 'pencil', href: '/recipes/new' },
-	{ label: 'Upload a picture', hint: 'Snap a recipe card or cookbook page', icon: 'camera', href: '/import' }
+	{ label: 'Write it out', icon: 'pencil', href: '/recipes/new' },
+	{ label: 'Upload a picture', icon: 'camera', href: '/import', upload: true }
 ];
