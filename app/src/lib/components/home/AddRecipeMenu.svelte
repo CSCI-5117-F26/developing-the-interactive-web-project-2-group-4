@@ -4,6 +4,7 @@
 	import { resizeImage } from '#lib/client/resizeImage.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { ADD_RECIPE_OPTIONS } from '#lib/constants/home.ts';
+	import LoadingScreen from '#lib/components/ui/LoadingScreen.svelte';
 
 	let open = $state(false);
 	let root = $state<HTMLDivElement>();
@@ -21,7 +22,7 @@
 	async function onPhotoPicked(event: Event & { currentTarget: HTMLInputElement }) {
 		const file = event.currentTarget.files?.[0];
 		event.currentTarget.value = ''; 
-		if (!file) return;
+		if (!file || importing) return;
 
 		open = false;
 		importing = true;
@@ -38,6 +39,12 @@
 </script>
 
 <svelte:window onclick={handleWindowClick} onkeydown={handleKeydown} />
+{#if importing}
+	<LoadingScreen
+		title="Importing your recipe"
+		message="We're reading your photo, saving the recipe, and opening it for you."
+	/>
+{/if}
 
 <div class="add-recipe" bind:this={root}>
 	<button
