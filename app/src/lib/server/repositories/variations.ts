@@ -4,7 +4,7 @@ import { toVariationData } from '#lib/server/db/mappers.ts';
 import type { RecipeVariationDoc, VariationIngredient } from '#lib/server/db/schema.ts';
 import type { VariationData, VariationPatch } from '#lib/types/recipe.ts';
 import { getIngredientNames, resolveIngredientIds } from './ingredients.ts';
-import { findOwnedRecipe } from './ownership.ts';
+import { authorIdOf, findOwnedRecipe } from './ownership.ts';
 
 export function newVariationDoc(recipeId: ObjectId, name: string): RecipeVariationDoc {
 	return {
@@ -68,6 +68,22 @@ export async function updateVariation(
 	return true;
 }
 
+export async function deleteVariation(userId: string, variationId: ObjectId): Promise<boolean> {
+	const authorId = authorIdOf(userId);
+	if (!authorId) return false;
+
+	const { recipes, variations } = await getCollections();
+	const variation = await variations.findOne({ _id: variationId }, { projection: { recipeId: 1 } });
+	if (!variation || !(await findOwnedRecipe(userId, variation.recipeId))) return false;
+
+	await recipes.updateOne(
+		{ _id: variation.recipeId, authorId, 'variations._id': variationId },
+		{ $unset: { 'variations.$': '' }, $set: { updatedAt: new Date() } }
+	);
+	await variations.deleteOne({ _id: variationId, recipeId: variation.recipeId });
+	return true;
+}
+
 export async function createVariation(
 	userId: string,
 	recipeId: ObjectId,
@@ -92,11 +108,16 @@ export async function createVariation(
 	}
 
 	await variations.insertOne(doc);
-	await recipes.updateOne(
-		{ _id: recipeId },
-		{ $push: { variations: { _id: doc._id, name: doc.name } }, $set: { updatedAt: new Date() } }
+	const updated = await recipes.findOneAndUpdate(
+		{ _id: recipeId, authorId: recipe.authorId },
+		{ $push: { variations: { _id: doc._id, name: doc.name } }, $set: { updatedAt: new Date() } },
+		{ returnDocument: 'after', projection: { variations: 1 } }
 	);
-	return number;
+	if (!updated) {
+		await variations.deleteOne({ _id: doc._id });
+		return null;
+	}
+	return updated.variations.length;
 }
 
 function nonBlank(items: string[]): string[] {

@@ -13,7 +13,8 @@ export interface RecipeDoc {
 	description: string;
 	cuisine: string;
 	durationMinutes?: number;
-	variations: VariationRef[];
+	// Empty slots preserve the URL numbers of surviving variations.
+	variations: (VariationRef | null)[];
 	bestVariationId?: ObjectId;
 	course?: string;
 	updatedAt?: Date;

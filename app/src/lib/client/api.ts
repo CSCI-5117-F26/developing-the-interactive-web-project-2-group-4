@@ -39,6 +39,14 @@ export function createRecipe(
 	});
 }
 
+export function createVariation(recipeId: string): Promise<{ url: string }> {
+	return request(`/api/recipes/${recipeId}/variations`, { method: 'POST', body: '{}' });
+}
+
+export async function deleteVariation(variationId: string): Promise<void> {
+	await request(`/api/variations/${variationId}`, { method: 'DELETE' });
+}
+
 export async function saveVariation(variationId: string, patch: VariationPatch): Promise<void> {
 	await request(`/api/variations/${variationId}`, { method: 'PATCH', body: JSON.stringify(patch) });
 }
