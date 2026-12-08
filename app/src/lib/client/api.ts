@@ -39,12 +39,24 @@ export function createRecipe(
 	});
 }
 
+export function createVariation(recipeId: string): Promise<{ url: string }> {
+	return request(`/api/recipes/${recipeId}/variations`, { method: 'POST', body: '{}' });
+}
+
+export async function deleteVariation(variationId: string): Promise<void> {
+	await request(`/api/variations/${variationId}`, { method: 'DELETE' });
+}
+
 export async function saveVariation(variationId: string, patch: VariationPatch): Promise<void> {
 	await request(`/api/variations/${variationId}`, { method: 'PATCH', body: JSON.stringify(patch) });
 }
 
 export async function saveRecipe(recipeId: string, patch: RecipePatch): Promise<void> {
 	await request(`/api/recipes/${recipeId}`, { method: 'PATCH', body: JSON.stringify(patch) });
+}
+
+export async function deleteRecipe(recipeId: string): Promise<void> {
+	await request(`/api/recipes/${recipeId}`, { method: 'DELETE' });
 }
 
 export function searchIngredients(query: string, signal?: AbortSignal): Promise<string[]> {
