@@ -12,6 +12,19 @@ export async function getRecipe(userId: string, recipeId: ObjectId): Promise<Rec
 	return doc ? toRecipeData(doc) : null;
 }
 
+export async function listRecipes(userId: string): Promise<Pick<RecipeData, 'id' | 'title'>[]> {
+	const authorId = authorIdOf(userId);
+	if (!authorId) return [];
+
+	const { recipes } = await getCollections();
+	return recipes
+		.find({ authorId })
+		.sort({ updatedAt: -1, _id: -1 })
+		.project<Pick<RecipeDoc, '_id' | 'name'>>({ name: 1 })
+		.map(({ _id, name }) => ({ id: _id.toHexString(), title: name }))
+		.toArray();
+}
+
 export interface NewRecipe {
 	title: string;
 	cuisine?: string;

@@ -47,6 +47,10 @@ export async function saveRecipe(recipeId: string, patch: RecipePatch): Promise<
 	await request(`/api/recipes/${recipeId}`, { method: 'PATCH', body: JSON.stringify(patch) });
 }
 
+export async function deleteRecipe(recipeId: string): Promise<void> {
+	await request(`/api/recipes/${recipeId}`, { method: 'DELETE' });
+}
+
 export function searchIngredients(query: string, signal?: AbortSignal): Promise<string[]> {
 	return request(`/api/ingredients?q=${encodeURIComponent(query)}`, { signal });
 }

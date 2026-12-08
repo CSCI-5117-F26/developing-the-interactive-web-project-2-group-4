@@ -1,0 +1,365 @@
+<script lang="ts">
+	import { tick } from 'svelte';
+	import { ApiError, deleteRecipe, saveRecipe } from '#lib/client/api.ts';
+	import AddRecipeMenu from '#lib/components/home/AddRecipeMenu.svelte';
+	import AppHeader from '#lib/components/layout/AppHeader.svelte';
+	import NotebookPage from '#lib/components/notebook/NotebookPage.svelte';
+	import EditToggle from '#lib/components/ui/EditToggle.svelte';
+	import Icon from '#lib/components/ui/Icon.svelte';
+	import { LIMITS } from '#lib/constants/recipe.ts';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+	let renamedTitles = $state<Record<string, string>>({});
+	let editingId = $state<string | null>(null);
+	let title = $state('');
+	let saving = $state(false);
+	let saveError = $state('');
+	let input = $state<HTMLInputElement>();
+
+	let deletedIds = $state<string[]>([]);
+	const recipes = $derived(data.recipes.filter((recipe) => !deletedIds.includes(recipe.id)));
+	let deleteTarget = $state<{ id: string; title: string } | null>(null);
+	let deleting = $state(false);
+	let deleteError = $state('');
+	let deleteDialog = $state<HTMLDialogElement>();
+	let heading = $state<HTMLHeadingElement>();
+
+	async function confirmDelete(id: string, title: string) {
+		deleteTarget = { id, title };
+		deleteError = '';
+		await tick();
+		deleteDialog?.showModal();
+	}
+
+	async function removeRecipe() {
+		if (!deleteTarget || deleting) return;
+		const { id } = deleteTarget;
+		deleting = true;
+		deleteError = '';
+		try {
+			await deleteRecipe(id);
+		} catch (error) {
+			if (!(error instanceof ApiError && error.status === 404)) {
+				deleteError = error instanceof Error ? error.message : 'Could not delete the recipe.';
+				return;
+			}
+		} finally {
+			deleting = false;
+		}
+		deletedIds.push(id);
+		deleteDialog?.close();
+		await tick();
+		heading?.focus();
+	}
+
+	async function startEditing(id: string, currentTitle: string) {
+		editingId = id;
+		title = currentTitle;
+		saveError = '';
+		await tick();
+		input?.focus();
+		input?.select();
+	}
+
+	function cancelEditing() {
+		editingId = null;
+		saveError = '';
+	}
+
+	async function renameRecipe(event?: SubmitEvent) {
+		event?.preventDefault();
+		const id = editingId;
+		if (!id || saving) return;
+
+		const newTitle = title.trim();
+		if (!newTitle) {
+			saveError = 'Give the recipe a name.';
+			input?.focus();
+			return;
+		}
+
+		saving = true;
+		saveError = '';
+		try {
+			await saveRecipe(id, { title: newTitle });
+			renamedTitles[id] = newTitle;
+			editingId = null;
+		} catch (error) {
+			saveError = error instanceof Error ? error.message : 'Could not save the title.';
+		} finally {
+			saving = false;
+		}
+	}
+</script>
+
+<svelte:head>
+	<title>My recipes · Recipe Tracker</title>
+</svelte:head>
+
+{#snippet header()}
+	<AppHeader user={data.user} />
+{/snippet}
+
+<div class="desk">
+	<NotebookPage {header} fill lined={false}>
+		<main>
+			<h1 bind:this={heading} tabindex="-1">My recipes</h1>
+
+			{#if recipes.length}
+				<ul>
+					{#each recipes as recipe (recipe.id)}
+						{@const currentTitle = renamedTitles[recipe.id] ?? recipe.title}
+						<li>
+							{#if editingId === recipe.id}
+								<form data-editing="true" onsubmit={renameRecipe}>
+									<div class="row">
+										<input
+											class="field"
+											aria-label="Recipe title"
+											maxlength={LIMITS.title}
+											bind:this={input}
+											bind:value={title}
+											readonly={saving}
+											onkeydown={(event) => {
+												if (event.key === 'Escape' && !saving) cancelEditing();
+											}}
+										/>
+										<button class="cancel" type="button" disabled={saving} onclick={cancelEditing}>
+											Cancel
+										</button>
+										<EditToggle
+											editing={true}
+											ontoggle={() => void renameRecipe()}
+											subject="recipe title"
+											size="sm"
+											disabled={saving}
+										/>
+									</div>
+									{#if saveError}
+										<p class="error" role="alert">{saveError}</p>
+									{/if}
+								</form>
+							{:else}
+								<div class="row">
+									<a href="/recipes/{recipe.id}/1">{currentTitle}</a>
+									<EditToggle
+										editing={false}
+										ontoggle={() => void startEditing(recipe.id, currentTitle)}
+										subject="title of {currentTitle}"
+										size="sm"
+										disabled={editingId !== null}
+									/>
+									<button
+										type="button"
+										class="trash"
+										aria-label="Delete {currentTitle}"
+										title="Delete {currentTitle}"
+										disabled={editingId !== null}
+										onclick={() => confirmDelete(recipe.id, currentTitle)}
+									>
+										<Icon name="trash" />
+									</button>
+								</div>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<p class="empty">No recipes yet.</p>
+			{/if}
+
+			<footer>
+				<AddRecipeMenu placement="above" />
+			</footer>
+		</main>
+	</NotebookPage>
+</div>
+
+<dialog
+	bind:this={deleteDialog}
+	aria-labelledby="delete-heading"
+	aria-describedby="delete-description"
+	oncancel={(event) => {
+		if (deleting) event.preventDefault();
+	}}
+>
+	<h2 id="delete-heading">Delete recipe?</h2>
+	<p id="delete-description">Delete “{deleteTarget?.title}” and all its variations?</p>
+	{#if deleteError}
+		<p class="error" role="alert">{deleteError}</p>
+	{/if}
+	<div class="dialog-actions">
+		<button type="button" class="cancel" disabled={deleting} onclick={() => deleteDialog?.close()}>
+			Cancel
+		</button>
+		<button type="button" class="delete" disabled={deleting} onclick={removeRecipe}>
+			{deleting ? 'Deleting…' : 'Delete recipe'}
+		</button>
+	</div>
+</dialog>
+
+<style>
+	.desk {
+		display: flex;
+		flex-direction: column;
+		min-height: 100dvh;
+		padding: 10px 16px 16px 10px;
+	}
+
+	.desk > :global(.page) {
+		flex: 1;
+		height: auto;
+	}
+
+	main {
+		position: relative;
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		padding: clamp(18px, 4vw, 42px) clamp(16px, 5vw, 64px) 24px clamp(38px, 7vw, 94px);
+	}
+
+	main::before {
+		position: absolute;
+		inset-block: 0;
+		left: clamp(22px, 5vw, 68px);
+		width: 3px;
+		border-inline: 1px solid var(--margin-red);
+		content: '';
+		pointer-events: none;
+	}
+
+	h1 {
+		margin: 0 0 16px;
+		font-family: var(--font-display);
+		font-size: clamp(2rem, 4vw, 3rem);
+		font-weight: 600;
+	}
+
+	ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--rule);
+	}
+
+	li {
+		padding: 8px 0;
+		border-bottom: 1px solid var(--rule);
+	}
+
+	.row {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	a,
+	input {
+		flex: 1;
+		min-width: 0;
+		padding: 5px 6px;
+		font-size: clamp(1rem, 2.5vw, 1.25rem);
+	}
+
+	a {
+		color: var(--ink);
+		text-decoration: none;
+		overflow-wrap: anywhere;
+	}
+
+	a:hover {
+		color: var(--accent-strong);
+		text-decoration: underline;
+	}
+
+	.cancel {
+		padding: 4px;
+		border: 0;
+		background: transparent;
+		color: var(--muted);
+		font-size: 0.875rem;
+	}
+
+	.trash {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 38px;
+		height: 38px;
+		padding: 0;
+		border: 1px solid var(--border);
+		border-radius: 50%;
+		background: var(--paper-raised);
+		color: var(--danger);
+		box-shadow: 0 2px 4px rgb(60 45 20 / 10%);
+	}
+
+	.trash:hover:not(:disabled) {
+		background: var(--accent-soft);
+	}
+
+	button:disabled {
+		opacity: 0.6;
+		cursor: default;
+	}
+
+	dialog {
+		width: min(420px, calc(100% - 32px));
+		padding: 24px;
+		border: 1px solid var(--border);
+		border-radius: 12px;
+		background: var(--paper);
+		color: var(--ink);
+		box-shadow: var(--shadow-card);
+		overflow-wrap: anywhere;
+	}
+
+	dialog::backdrop {
+		background: rgb(42 38 34 / 45%);
+	}
+
+	h2 {
+		margin: 0;
+		font-family: var(--font-display);
+	}
+
+	.dialog-actions {
+		display: flex;
+		justify-content: flex-end;
+		flex-wrap: wrap;
+		gap: 12px;
+		margin-top: 20px;
+	}
+
+	.dialog-actions button {
+		padding: 8px 14px;
+	}
+
+	.delete {
+		border: 0;
+		border-radius: 20px;
+		background: var(--danger);
+		color: white;
+		font-weight: 600;
+	}
+
+	.error {
+		margin: 6px 0 0;
+		color: var(--danger);
+	}
+
+	.empty {
+		margin: 0;
+		color: var(--muted);
+	}
+
+	footer {
+		--import-error-color: var(--danger);
+		display: flex;
+		margin-top: auto;
+		padding-top: 24px;
+		color: var(--accent-strong);
+	}
+</style>

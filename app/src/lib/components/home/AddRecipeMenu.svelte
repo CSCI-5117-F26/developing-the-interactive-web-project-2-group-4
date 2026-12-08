@@ -6,6 +6,12 @@
 	import { ADD_RECIPE_OPTIONS } from '#lib/constants/home.ts';
 	import LoadingScreen from '#lib/components/ui/LoadingScreen.svelte';
 
+	interface Props {
+		placement?: 'below' | 'above';
+	}
+
+	let { placement = 'below' }: Props = $props();
+
 	let open = $state(false);
 	let root = $state<HTMLDivElement>();
 	let importing = $state(false);
@@ -21,7 +27,7 @@
 
 	async function onPhotoPicked(event: Event & { currentTarget: HTMLInputElement }) {
 		const file = event.currentTarget.files?.[0];
-		event.currentTarget.value = ''; 
+		event.currentTarget.value = '';
 		if (!file || importing) return;
 
 		open = false;
@@ -29,7 +35,7 @@
 		importError = '';
 		try {
 			const { url } = await importRecipeFromPhoto(await resizeImage(file));
-			await goto(url); 
+			await goto(url);
 		} catch (err) {
 			importError = err instanceof Error ? err.message : String(err);
 		} finally {
@@ -60,7 +66,7 @@
 	</button>
 
 	{#if open}
-		<ul id="add-recipe-options" class="menu">
+		<ul id="add-recipe-options" class="menu" class:above={placement === 'above'}>
 			{#each ADD_RECIPE_OPTIONS as option (option.href)}
 				<li>
 					{#if option.upload}
@@ -119,6 +125,11 @@
 		box-shadow: var(--shadow-card);
 	}
 
+	.menu.above {
+		top: auto;
+		bottom: calc(100% + 8px);
+	}
+
 	.option {
 		display: flex;
 		align-items: center;
@@ -143,7 +154,7 @@
 
 	.import-error {
 		margin: 8px 0 0;
-		color: #fff;
+		color: var(--import-error-color, #fff);
 		font-size: 14px;
 	}
 </style>

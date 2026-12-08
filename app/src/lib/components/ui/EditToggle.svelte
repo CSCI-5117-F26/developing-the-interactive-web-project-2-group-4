@@ -6,13 +6,14 @@
 		ontoggle: () => void;
 		subject: string;
 		size?: 'md' | 'sm';
+		disabled?: boolean;
 	}
 
-	let { editing, ontoggle, subject, size = 'md' }: Props = $props();
+	let { editing, ontoggle, subject, size = 'md', disabled = false }: Props = $props();
 </script>
 
 {#if editing}
-	<button type="button" class="done {size}" onclick={ontoggle}>
+	<button type="button" class="done {size}" {disabled} onclick={ontoggle}>
 		<Icon name="check" size={16} strokeWidth={2.4} />
 		Done
 	</button>
@@ -20,6 +21,7 @@
 	<button
 		type="button"
 		class="pencil {size}"
+		{disabled}
 		onclick={ontoggle}
 		aria-label="Edit {subject}"
 		title="Edit {subject}"
@@ -38,6 +40,11 @@
 		height: 44px;
 		border-radius: 22px;
 		font-weight: 600;
+	}
+
+	button:disabled {
+		opacity: 0.6;
+		cursor: default;
 	}
 
 	.sm {

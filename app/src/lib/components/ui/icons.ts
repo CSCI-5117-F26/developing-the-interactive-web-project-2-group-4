@@ -7,6 +7,7 @@ export const ICONS = {
 	search: [circle(11, 11, 7), 'M20 20l-3.5-3.5'],
 	user: [circle(12, 8, 4), 'M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6'],
 	pencil: ['M4 20h4L19 9l-4-4L4 16z', 'M13.5 6.5l4 4'],
+	trash: ['M4 7h16', 'M9 7V4h6v3', 'M6 7l1 13h10l1-13', 'M10 10v7M14 10v7'],
 	check: ['M5 12l5 5 9-10'],
 	camera: ['M4 8h3l2-3h6l2 3h3v11H4z', circle(12, 13, 3.5)],
 	clock: [circle(12, 12, 9), 'M12 7v5l3 2'],
