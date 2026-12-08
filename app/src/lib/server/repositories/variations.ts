@@ -2,7 +2,7 @@ import { ObjectId } from 'mongodb';
 import { getCollections } from '#lib/server/db/collections.ts';
 import { toVariationData } from '#lib/server/db/mappers.ts';
 import type { RecipeVariationDoc, VariationIngredient } from '#lib/server/db/schema.ts';
-import type { Nutrition, VariationData, VariationPatch } from '#lib/types/recipe.ts';
+import type { VariationData, VariationPatch } from '#lib/types/recipe.ts';
 import { getIngredientNames, resolveIngredientIds } from './ingredients.ts';
 import { findOwnedRecipe } from './ownership.ts';
 
@@ -48,33 +48,10 @@ export async function updateVariation(
 	if (!current || !(await findOwnedRecipe(userId, current.recipeId))) return false;
 
 	const updatedAt = new Date();
-	const set: Partial<RecipeVariationDoc> = { updatedAt };
+	const set = { ...(await variationFields(patch)), updatedAt };
 	const unset: Partial<Record<keyof RecipeVariationDoc, ''>> = {};
-
-	if (patch.name !== undefined) set.name = patch.name;
-	if (patch.notes !== undefined) set.notes = patch.notes;
-	if (patch.image !== undefined) {
-		if (patch.image) set.pictureKey = patch.image;
-		else unset.pictureKey = '';
-	}
-	if (patch.preparation !== undefined) set.prep = nonBlank(patch.preparation);
-	if (patch.procedure !== undefined) set.steps = nonBlank(patch.procedure);
-	if (patch.nutrition !== undefined) {
-		const value = completeNutrition(patch.nutrition);
-		if (value) set.nutritionalValue = value;
-		else unset.nutritionalValue = '';
-	}
-	if (patch.ingredients !== undefined) {
-		const lines = patch.ingredients.filter((line) => line.name.trim());
-		const ids = await resolveIngredientIds(lines);
-		set.ingredients = lines.map((line): VariationIngredient => {
-			const ingredientId = ids.get(line.name.trim().toLowerCase());
-			if (!ingredientId) throw new Error(`Ingredient "${line.name}" could not be saved.`);
-			return line.quantity > 0
-				? { ingredientId, quantity: line.quantity, unit: line.unit }
-				: { ingredientId, unit: line.unit };
-		});
-	}
+	if (patch.image === null) unset.pictureKey = '';
+	if (patch.nutrition && !set.nutritionalValue) unset.nutritionalValue = '';
 
 	await variations.updateOne(
 		{ _id: variationId },
@@ -126,8 +103,28 @@ function nonBlank(items: string[]): string[] {
 	return items.filter((item) => item.trim());
 }
 
-function completeNutrition(nutrition: Nutrition) {
-	const { calories, protein, carbs, fat } = nutrition;
-	if (calories === null || protein === null || carbs === null || fat === null) return null;
-	return { calories, protein, carbs, fat };
+export async function variationFields(patch: VariationPatch): Promise<Partial<RecipeVariationDoc>> {
+	const set: Partial<RecipeVariationDoc> = {};
+
+	if (patch.name !== undefined) set.name = patch.name;
+	if (patch.notes !== undefined) set.notes = patch.notes;
+	if (patch.image) set.pictureKey = patch.image;
+	if (patch.preparation !== undefined) set.prep = nonBlank(patch.preparation);
+	if (patch.procedure !== undefined) set.steps = nonBlank(patch.procedure);
+	if (patch.nutrition && Object.values(patch.nutrition).some((value) => value !== null)) {
+		set.nutritionalValue = patch.nutrition;
+	}
+	if (patch.ingredients !== undefined) {
+		const lines = patch.ingredients.filter((line) => line.name.trim());
+		const ids = await resolveIngredientIds(lines);
+		set.ingredients = lines.map((line): VariationIngredient => {
+			const ingredientId = ids.get(line.name.trim().toLowerCase());
+			if (!ingredientId) throw new Error(`Ingredient "${line.name}" could not be saved.`);
+			return line.quantity > 0
+				? { ingredientId, quantity: line.quantity, unit: line.unit }
+				: { ingredientId, unit: line.unit };
+		});
+	}
+
+	return set;
 }

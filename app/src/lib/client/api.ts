@@ -1,4 +1,4 @@
-import type { RecipePatch, VariationPatch } from '#lib/types/recipe.ts';
+import type { RecipeFields, RecipePatch, VariationPatch } from '#lib/types/recipe.ts';
 
 export class ApiError extends Error {
 	readonly status: number;
@@ -24,6 +24,21 @@ async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
 	return (response.status === 204 ? undefined : await response.json()) as T;
 }
 
+export function createRecipe(
+	fields: RecipeFields,
+	variation: VariationPatch
+): Promise<{ url: string }> {
+	return request('/api/recipes', {
+		method: 'POST',
+		body: JSON.stringify({
+			...fields,
+			cuisine: fields.cuisine.trim() || undefined,
+			durationMinutes: fields.durationMinutes ?? undefined,
+			variation
+		})
+	});
+}
+
 export async function saveVariation(variationId: string, patch: VariationPatch): Promise<void> {
 	await request(`/api/variations/${variationId}`, { method: 'PATCH', body: JSON.stringify(patch) });
 }
@@ -38,7 +53,7 @@ export function searchIngredients(query: string, signal?: AbortSignal): Promise<
 
 export async function importRecipeFromPhoto(photo: Blob): Promise<{ url: string }> {
 	const formData = new FormData();
-	formData.append('image', photo, 'recipe.jpg'); 
+	formData.append('image', photo, 'recipe.jpg');
 
 	const response = await fetch('/api/recipes/import', { method: 'POST', body: formData });
 	if (!response.ok) {

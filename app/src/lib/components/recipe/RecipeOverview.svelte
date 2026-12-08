@@ -23,24 +23,27 @@
 		<input
 			class="field title"
 			aria-label="Recipe title"
+			placeholder="Recipe title"
 			value={editor.recipe.title}
 			maxlength={LIMITS.title}
 			{readonly}
 			oninput={(event) => editor.setRecipe('title', event.currentTarget.value)}
 		/>
-		<EditToggle
-			editing={editor.editing}
-			ontoggle={() => editor.toggleEditing()}
-			subject="recipe"
-			{size}
-		/>
+		{#if !editor.draft}
+			<EditToggle
+				editing={editor.editing}
+				ontoggle={() => editor.toggleEditing()}
+				subject="recipe"
+				{size}
+			/>
+		{/if}
 	</div>
 
 	<p class="variation">
 		<input
 			class="field variation-name"
 			aria-label="Variation name"
-			placeholder="Variation name"
+			placeholder={editor.draft ? 'Original' : 'Variation name'}
 			value={variation.name}
 			maxlength={LIMITS.shortText}
 			{readonly}

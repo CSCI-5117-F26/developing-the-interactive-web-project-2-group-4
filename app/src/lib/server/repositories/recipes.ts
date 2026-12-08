@@ -3,9 +3,9 @@ import { DEFAULT_COURSE } from '#lib/constants/recipe.ts';
 import { getCollections } from '#lib/server/db/collections.ts';
 import { toRecipeData } from '#lib/server/db/mappers.ts';
 import type { RecipeDoc } from '#lib/server/db/schema.ts';
-import type { Course, RecipeData, RecipePatch } from '#lib/types/recipe.ts';
+import type { Course, RecipeData, RecipePatch, VariationPatch } from '#lib/types/recipe.ts';
 import { authorIdOf, findOwnedRecipe } from './ownership.ts';
-import { newVariationDoc } from './variations.ts';
+import { newVariationDoc, variationFields } from './variations.ts';
 
 export async function getRecipe(userId: string, recipeId: ObjectId): Promise<RecipeData | null> {
 	const doc = await findOwnedRecipe(userId, recipeId);
@@ -14,9 +14,10 @@ export async function getRecipe(userId: string, recipeId: ObjectId): Promise<Rec
 
 export interface NewRecipe {
 	title: string;
-	cuisine: string;
-	durationMinutes: number;
+	cuisine?: string;
+	durationMinutes?: number;
 	course?: Course;
+	variation?: VariationPatch;
 }
 
 export async function createRecipe(userId: string, recipe: NewRecipe): Promise<RecipeData> {
@@ -26,19 +27,25 @@ export async function createRecipe(userId: string, recipe: NewRecipe): Promise<R
 	const { recipes, variations } = await getCollections();
 	const recipeId = new ObjectId();
 	const variation = newVariationDoc(recipeId, 'Original');
+	if (recipe.variation) Object.assign(variation, await variationFields(recipe.variation));
 	const doc: RecipeDoc = {
 		_id: recipeId,
 		authorId,
 		name: recipe.title,
 		description: '',
-		cuisine: recipe.cuisine,
-		durationMinutes: recipe.durationMinutes,
+		cuisine: recipe.cuisine ?? '',
+		...(recipe.durationMinutes !== undefined && { durationMinutes: recipe.durationMinutes }),
 		course: recipe.course ?? DEFAULT_COURSE,
 		variations: [{ _id: variation._id, name: variation.name }],
 		updatedAt: new Date()
 	};
-	await recipes.insertOne(doc);
 	await variations.insertOne(variation);
+	try {
+		await recipes.insertOne(doc);
+	} catch (error) {
+		await variations.deleteOne({ _id: variation._id });
+		throw error;
+	}
 	return toRecipeData(doc);
 }
 

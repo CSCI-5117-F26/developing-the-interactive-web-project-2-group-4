@@ -48,7 +48,7 @@
 			{/key}
 		</div>
 
-		{#if editor.editing || editor.saveStatus !== 'saved'}
+		{#if editor.draft || editor.editing || editor.saveStatus !== 'saved'}
 			<div class="status"><SaveIndicator /></div>
 		{/if}
 		<SectionNav bind:value={section} />

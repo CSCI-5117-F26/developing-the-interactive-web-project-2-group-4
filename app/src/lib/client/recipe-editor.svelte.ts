@@ -1,5 +1,6 @@
+import { goto } from '$app/navigation';
 import { createContext } from 'svelte';
-import { saveRecipe, saveVariation } from './api.ts';
+import { createRecipe, saveRecipe, saveVariation } from './api.ts';
 import { Autosaver, combineStatus, type SaveStatus } from './autosave.svelte.ts';
 import type {
 	IngredientLine,
@@ -19,12 +20,19 @@ export class RecipeEditor {
 	recipe: RecipeData;
 	variation: VariationData;
 	editing = $state(false);
+	draftSaving = $state(false);
+	draftError = $state('');
 	scale = $state(1);
 
 	#variationSaver: Autosaver<VariationPatch>;
 	#recipeSaver: Autosaver<RecipePatch>;
 
-	constructor(recipe: RecipeData, variation: VariationData) {
+	constructor(
+		recipe: RecipeData,
+		variation: VariationData,
+		readonly draft = false
+	) {
+		this.editing = draft;
 		this.recipe = $state(recipe);
 		this.variation = $state(variation);
 		this.#variationSaver = new Autosaver((patch) => saveVariation(this.variation.id, patch));
@@ -39,6 +47,42 @@ export class RecipeEditor {
 		return Promise.all([this.#variationSaver.flush(), this.#recipeSaver.flush()]);
 	}
 
+	async saveDraft() {
+		if (!this.draft || this.draftSaving) return;
+		const { title, cuisine, course, durationMinutes } = $state.snapshot(this.recipe);
+		if (!title.trim()) {
+			this.draftError = 'Give the recipe a name.';
+			return;
+		}
+
+		const { name, image, notes, nutrition, ingredients, preparation, procedure } = $state.snapshot(
+			this.variation
+		);
+		this.draftError = '';
+		this.draftSaving = true;
+		this.editing = false;
+		try {
+			const { url } = await createRecipe(
+				{ title, cuisine, course, durationMinutes },
+				{
+					name: name.trim() || undefined,
+					image,
+					notes,
+					nutrition,
+					ingredients,
+					preparation,
+					procedure
+				}
+			);
+			await goto(url);
+		} catch (error) {
+			this.draftError = error instanceof Error ? error.message : 'Could not save the recipe.';
+		} finally {
+			this.draftSaving = false;
+			this.editing = true;
+		}
+	}
+
 	toggleEditing() {
 		this.editing = !this.editing;
 		if (!this.editing) void this.flush();
@@ -46,6 +90,7 @@ export class RecipeEditor {
 
 	setRecipe<K extends keyof RecipeFields>(key: K, value: RecipeFields[K]) {
 		(this.recipe as RecipeFields)[key] = value;
+		if (this.draft) return;
 		const saved = savableRecipeValue(key, value);
 		if (saved !== undefined) this.#recipeSaver.queue({ [key]: saved });
 	}
@@ -105,6 +150,7 @@ export class RecipeEditor {
 	}
 
 	#commit(key: keyof VariationContent) {
+		if (this.draft) return;
 		this.#variationSaver.queue({ [key]: $state.snapshot(this.variation[key]) });
 	}
 }

@@ -1,4 +1,5 @@
 import type { ObjectId } from 'mongodb';
+import type { Nutrition } from '#lib/types/recipe.ts';
 
 export interface VariationRef {
 	_id: ObjectId;
@@ -11,7 +12,7 @@ export interface RecipeDoc {
 	name: string;
 	description: string;
 	cuisine: string;
-	durationMinutes: number;
+	durationMinutes?: number;
 	variations: VariationRef[];
 	bestVariationId?: ObjectId;
 	course?: string;
@@ -22,13 +23,6 @@ export interface VariationIngredient {
 	ingredientId: ObjectId;
 	quantity?: number;
 	unit?: string;
-}
-
-export interface NutritionalValue {
-	protein: number;
-	fat: number;
-	carbs: number;
-	calories: number;
 }
 
 export interface RecipeVariationDoc {
@@ -44,7 +38,7 @@ export interface RecipeVariationDoc {
 	visibility: boolean;
 	publicName?: string;
 	ingredients: VariationIngredient[];
-	nutritionalValue?: NutritionalValue;
+	nutritionalValue?: Nutrition;
 	updatedAt?: Date;
 }
 

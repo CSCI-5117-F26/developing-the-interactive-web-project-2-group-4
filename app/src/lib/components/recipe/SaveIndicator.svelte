@@ -17,12 +17,31 @@
 	});
 </script>
 
-<p class="status" class:error={editor.saveStatus === 'error'} role="status">
-	<Icon name={editor.saveStatus === 'error' ? 'alert' : 'check'} size={16} strokeWidth={2.2} />
-	{message}
-</p>
+{#if editor.draft}
+	<div class="draft-actions">
+		<button
+			type="button"
+			class="text-action"
+			disabled={editor.draftSaving}
+			onclick={() => editor.saveDraft()}
+		>
+			{editor.draftSaving ? 'Saving…' : 'Save recipe'}
+		</button>
+		{#if editor.draftError}
+			<p class="status error" role="alert">{editor.draftError}</p>
+		{/if}
+	</div>
+{:else}
+	<p class="status" class:error={editor.saveStatus === 'error'} role="status">
+		<Icon name={editor.saveStatus === 'error' ? 'alert' : 'check'} size={16} strokeWidth={2.2} />
+		{message}
+	</p>
+{/if}
 
 <style>
+	.draft-actions {
+		min-width: 0;
+	}
 	.status {
 		display: flex;
 		align-items: center;

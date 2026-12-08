@@ -47,11 +47,6 @@ const RecipeFieldsSchema = v.strictObject({
 	durationMinutes: minutes
 });
 
-export const NewRecipeSchema = v.strictObject({
-	...RecipeFieldsSchema.entries,
-	course: v.optional(v.picklist(COURSES))
-});
-
 export const RecipePatchSchema = v.partial(RecipeFieldsSchema);
 
 export const VariationPatchSchema = v.partial(
@@ -65,6 +60,14 @@ export const VariationPatchSchema = v.partial(
 		procedure: StepsSchema
 	})
 );
+
+export const NewRecipeSchema = v.strictObject({
+	...RecipeFieldsSchema.entries,
+	cuisine: v.optional(RecipeFieldsSchema.entries.cuisine),
+	durationMinutes: v.optional(minutes),
+	course: v.optional(v.picklist(COURSES)),
+	variation: v.optional(VariationPatchSchema)
+});
 
 export const NewVariationSchema = v.strictObject({
 	copyFrom: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1)))

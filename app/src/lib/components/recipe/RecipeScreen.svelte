@@ -9,14 +9,15 @@
 	import RecipeMobileLayout from './layouts/RecipeMobileLayout.svelte';
 
 	interface Props {
+		draft?: boolean;
 		recipe: RecipeData;
 		variation: VariationData;
 		user: { name: string; image: string | null };
 	}
 
-	let { recipe, variation, user }: Props = $props();
+	let { recipe, variation, user, draft = false }: Props = $props();
 
-	const editor = untrack(() => new RecipeEditor(recipe, variation));
+	const editor = untrack(() => new RecipeEditor(recipe, variation, draft));
 	setRecipeEditor(editor);
 
 	const desktop = new MediaQuery(DESKTOP_QUERY, false);
@@ -29,7 +30,7 @@
 </script>
 
 <svelte:head>
-	<title>{editor.recipe.title || 'Recipe'} · Recipe Tracker</title>
+	<title>{editor.recipe.title || (editor.draft ? 'New recipe' : 'Recipe')} · Recipe Tracker</title>
 </svelte:head>
 
 <svelte:document onvisibilitychange={onVisibilityChange} />

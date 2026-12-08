@@ -1,34 +1,31 @@
-<svelte:head>
-	<title>New recipe · Yes, Chef!</title>
-</svelte:head>
+<script lang="ts">
+	import RecipeScreen from '#lib/components/recipe/RecipeScreen.svelte';
+	import { DEFAULT_COURSE } from '#lib/constants/recipe.ts';
+	import type { RecipeData, VariationData } from '#lib/types/recipe.ts';
+	import { emptyNutrition } from '#lib/utils/recipe.ts';
+	import type { PageProps } from './$types';
 
-<main>
-	<a href="/home">← Back to home</a>
-	<h1>Write a new recipe</h1>
-	<p>The recipe form is coming soon.</p>
-</main>
+	let { data }: PageProps = $props();
 
-<style>
-	main {
-		max-width: 720px;
-		margin: 0 auto;
-		padding: 64px 40px;
-	}
+	const recipe: RecipeData = {
+		id: '',
+		title: '',
+		cuisine: '',
+		course: DEFAULT_COURSE,
+		durationMinutes: null
+	};
+	const variation: VariationData = {
+		id: '',
+		recipeId: '',
+		number: 1,
+		name: '',
+		image: null,
+		notes: '',
+		nutrition: emptyNutrition(),
+		ingredients: [],
+		preparation: [],
+		procedure: []
+	};
+</script>
 
-	a {
-		color: var(--accent-strong);
-		font-weight: 600;
-		text-decoration: none;
-	}
-
-	h1 {
-		margin: 24px 0 8px;
-		font-size: 40px;
-		font-weight: 800;
-		letter-spacing: -0.03em;
-	}
-
-	p {
-		color: var(--muted);
-	}
-</style>
+<RecipeScreen {recipe} {variation} user={data.user} draft />
