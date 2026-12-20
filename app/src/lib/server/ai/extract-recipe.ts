@@ -6,7 +6,7 @@ import * as v from 'valibot';
 import { COURSES, UNITS } from '#lib/constants/recipe.ts';
 import { ExtractedRecipeSchema, type ExtractedRecipe } from '#lib/server/validation/recipe.ts';
 
-const MODEL = 'gemini-3.5-flash-lite';
+export const MODEL = 'gemini-3.5-flash-lite';
 const ATTEMPTS = 3;
 const TIMEOUT_MS = 45_000;
 
@@ -18,7 +18,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 let client: GoogleGenAI | undefined;
 
-function getClient(): GoogleGenAI {
+export function getClient(): GoogleGenAI {
 	if (!GEMINI_API_KEY) throw new Error('Set GEMINI_API_KEY in app/.env.');
 	client ??= new GoogleGenAI({ apiKey: GEMINI_API_KEY });
 	return client;
@@ -51,7 +51,7 @@ Rules:
 - procedure: the cooking steps in order, one per entry, without step numbers.
 - notes: servings, tips, storage or anything else useful. Empty string if none.`;
 
-const RESPONSE_SCHEMA: Schema = {
+export const RESPONSE_SCHEMA: Schema = {
 	type: Type.OBJECT,
 	properties: {
 		isRecipe: { type: Type.BOOLEAN },

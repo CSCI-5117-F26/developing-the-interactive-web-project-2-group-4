@@ -1,4 +1,11 @@
-import type { RecipeFields, RecipePatch, VariationPatch } from '#lib/types/recipe.ts';
+import type {
+	IngredientLine,
+	KitchenAdjustments,
+	KitchenRecipeChanges,
+	RecipeFields,
+	RecipePatch,
+	VariationPatch
+} from '#lib/types/recipe.ts';
 
 export class ApiError extends Error {
 	readonly status: number;
@@ -73,4 +80,40 @@ export async function importRecipeFromPhoto(photo: Blob): Promise<{ url: string 
 		throw new ApiError(response.status, data?.message ?? response.statusText);
 	}
 	return response.json();
+}
+
+export function adjustKitchenRecipe(
+	recipeId: string,
+	variationId: string,
+	adjustments: KitchenAdjustments
+) {
+	return request<KitchenRecipeChanges>(`/api/kitchen/${recipeId}/${variationId}`, {
+		method: 'POST',
+		body: JSON.stringify(adjustments)
+	});
+}
+
+export function findKitchenSwaps(
+	recipeId: string,
+	variationId: string,
+	draft: KitchenRecipeChanges,
+	ingredientIndex: number
+) {
+	return request<Omit<IngredientLine, 'id'>[]>(`/api/kitchen/${recipeId}/${variationId}/swaps`, {
+		method: 'POST',
+		body: JSON.stringify({ draft, ingredientIndex })
+	});
+}
+
+export function saveKitchenDraft(
+	recipeId: string,
+	variationId: string,
+	draftId: string,
+	name: string,
+	draft: KitchenRecipeChanges
+) {
+	return request<{ url: string }>(`/api/kitchen/${recipeId}/${variationId}/save`, {
+		method: 'POST',
+		body: JSON.stringify({ draftId, name, draft })
+	});
 }
