@@ -1,15 +1,19 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import { SAVED_LISTS } from '#lib/constants/saved.ts';
 	import type { ExploreCard } from '#lib/types/explore.ts';
+	import type { SavedList } from '#lib/types/saved.ts';
 	import CollectionButton from './CollectionButton.svelte';
 	import LikeButton from './LikeButton.svelte';
 
 	interface Props {
 		card: ExploreCard;
+		collections?: readonly SavedList[];
+		showLike?: boolean;
 	}
 
-	let { card }: Props = $props();
+	let { card, collections = SAVED_LISTS, showLike = true }: Props = $props();
 
 	const tags = $derived(
 		[card.cuisine, card.course, card.durationMinutes ? `${card.durationMinutes} min` : ''].filter(
@@ -42,18 +46,29 @@
 		{/if}
 
 		<footer>
-			<LikeButton
-				variationId={card.id}
-				title={card.title}
-				liked={card.liked}
-				likes={card.likes}
-				own={card.own}
-				size="sm"
-				solid
-			/>
-			<!-- UI only for now: see CollectionButton for how to connect these. -->
-			<CollectionButton collection="favorites" title={card.title} variant="icon" size="sm" solid />
-			<CollectionButton collection="tryLater" title={card.title} variant="icon" size="sm" solid />
+			{#if showLike}
+				<LikeButton
+					variationId={card.id}
+					title={card.title}
+					liked={card.liked}
+					likes={card.likes}
+					own={card.own}
+					size="sm"
+					solid
+				/>
+			{/if}
+			{#if !card.own}
+				{#each collections as collection (collection)}
+					<CollectionButton
+						{collection}
+						variationId={card.id}
+						title={card.title}
+						variant="icon"
+						size="sm"
+						solid
+					/>
+				{/each}
+			{/if}
 		</footer>
 	</div>
 </article>
@@ -110,7 +125,6 @@
 		overflow-wrap: anywhere;
 	}
 
-	/* The title link covers the whole card, so the card is one big click target. */
 	h2 a {
 		color: var(--ink);
 		text-decoration: none;
@@ -159,7 +173,6 @@
 		font-weight: 600;
 	}
 
-	/* Sits above the stretched title link so its buttons stay clickable. */
 	footer {
 		position: relative;
 		z-index: 1;

@@ -1,8 +1,8 @@
-import { MongoServerError, ObjectId } from 'mongodb';
+import { type Filter, MongoServerError, ObjectId } from 'mongodb';
 import { DEFAULT_COURSE } from '#lib/constants/recipe.ts';
 import { getCollections } from '#lib/server/db/collections.ts';
 import { toRecipeData, toVariationData } from '#lib/server/db/mappers.ts';
-import type { RecipeDoc } from '#lib/server/db/schema.ts';
+import type { RecipeDoc, RecipeVariationDoc } from '#lib/server/db/schema.ts';
 import type { ExploreCard, LikeState } from '#lib/types/explore.ts';
 import type { RecipeData, VariationData } from '#lib/types/recipe.ts';
 import { isCourse } from '#lib/utils/recipe.ts';
@@ -23,18 +23,29 @@ interface FeedRow {
 	recipe: Pick<RecipeDoc, '_id' | 'authorId' | 'name' | 'cuisine' | 'course' | 'durationMinutes'>;
 }
 
-/**
- * Every posted variation, most liked first, including the viewer's own (flagged `own`). The photo is served by a
- * separate endpoint so the feed does not ship every image as an inline data URL.
- */
 export async function listExploreCards(userId: string): Promise<ExploreCard[]> {
 	const me = authorIdOf(userId);
-	if (!me) return [];
+	return me ? findCards(me, {}, FEED_LIMIT) : [];
+}
 
+export async function getExploreCards(userId: string, ids: ObjectId[]): Promise<ExploreCard[]> {
+	const me = authorIdOf(userId);
+	if (!me || ids.length === 0) return [];
+
+	const cards = await findCards(me, { _id: { $in: ids } }, ids.length);
+	const byId = new Map(cards.map((card) => [card.id, card]));
+	return ids.flatMap((id) => byId.get(id.toHexString()) ?? []);
+}
+
+async function findCards(
+	me: ObjectId,
+	filter: Filter<RecipeVariationDoc>,
+	limit: number
+): Promise<ExploreCard[]> {
 	const { recipes, variations } = await getCollections();
 	const rows = await variations
 		.aggregate<FeedRow>([
-			{ $match: { visibility: true } },
+			{ $match: { ...filter, visibility: true } },
 			{ $sort: { likes: -1, _id: -1 } },
 			{
 				$project: {
@@ -58,7 +69,7 @@ export async function listExploreCards(userId: string): Promise<ExploreCard[]> {
 				}
 			},
 			{ $unwind: '$recipe' },
-			{ $limit: FEED_LIMIT }
+			{ $limit: limit }
 		])
 		.toArray();
 
@@ -95,7 +106,6 @@ async function likedIds(userId: ObjectId, ids: ObjectId[]): Promise<Set<string>>
 export interface ExploreRecipe extends LikeState {
 	recipe: RecipeData;
 	variation: VariationData;
-	/** True when the viewer is the one who posted it; they cannot like it. */
 	own: boolean;
 }
 
@@ -140,11 +150,6 @@ export async function getExploreImage(variationId: ObjectId): Promise<string | n
 
 export type LikeResult = LikeState | 'not-found' | 'own';
 
-/**
- * Records or removes the viewer's like. The unique (userId, variationId) index
- * means repeated clicks can never count twice; the counter on the variation is
- * only moved when a like document was actually inserted or deleted.
- */
 export async function setLike(
 	userId: string,
 	variationId: ObjectId,
@@ -161,8 +166,6 @@ export async function setLike(
 	if (!variation) return 'not-found';
 
 	if (liked) {
-		// Only posted recipes can gain likes. Unliking stays allowed after the
-		// creator unposts, so nobody is stuck with a like they cannot take back.
 		if (!variation.visibility) return 'not-found';
 		const recipe = await recipes.findOne(
 			{ _id: variation.recipeId },
@@ -171,8 +174,6 @@ export async function setLike(
 		if (!recipe) return 'not-found';
 		if (recipe.authorId.equals(me)) return 'own';
 
-		// Upsert only inserts when this user has no like yet, so a repeat click is a
-		// no-op even before the unique index exists; the index covers concurrent clicks.
 		let inserted = false;
 		try {
 			const result = await likes.updateOne(

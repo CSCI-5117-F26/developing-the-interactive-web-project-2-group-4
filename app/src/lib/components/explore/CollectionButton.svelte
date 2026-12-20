@@ -1,71 +1,34 @@
 <script lang="ts" module>
 	import type { IconName } from '#lib/components/ui/icons.ts';
+	import type { SavedList } from '#lib/types/saved.ts';
 
-	export type Collection = 'favorites' | 'tryLater';
-
-	const COLLECTIONS: Record<Collection, { label: string; list: string; icon: IconName }> = {
+	const COLLECTIONS: Record<SavedList, { label: string; list: string; icon: IconName }> = {
 		favorites: { label: 'Favorite', list: 'Favorites', icon: 'star' },
 		tryLater: { label: 'Try later', list: 'Try Later', icon: 'clock' }
 	};
 </script>
 
 <script lang="ts">
+	import { getSavedRecipes } from '#lib/client/saved-recipes.svelte.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 
-	/*
-	 * Add / remove a recipe from the viewer's Favorites or Try Later list.
-	 *
-	 * UI only for now. To connect it to the database, pass:
-	 *   active   — whether the recipe is already in the list (from the page's load data)
-	 *   onchange — a function that saves the change, e.g.
-	 *              (added) => setFavorite(variationId, added)
-	 * While onchange is missing, the button toggles on screen but nothing is saved.
-	 */
 	interface Props {
-		collection: Collection;
-		/** Recipe title, used in the accessible name of the icon-only variant. */
+		collection: SavedList;
+		variationId: string;
 		title: string;
-		active?: boolean;
-		/** 'icon' on the Explore cards, 'label' on the recipe detail page. */
 		variant?: 'icon' | 'label';
 		size?: 'md' | 'sm';
-		/** Filled when on, outlined when off; the look used on Explore cards. */
 		solid?: boolean;
-		onchange?: (added: boolean) => Promise<void>;
 	}
 
-	let {
-		collection,
-		title,
-		active: initialActive = false,
-		variant = 'label',
-		size = 'md',
-		solid = false,
-		onchange
-	}: Props = $props();
+	let { collection, variationId, title, variant = 'label', size = 'md', solid = false }: Props =
+		$props();
 
+	const saved = getSavedRecipes();
 	const config = $derived(COLLECTIONS[collection]);
-	let active = $derived(initialActive);
-	let pending = $state(false);
-	let problem = $state('');
-
-	async function toggle() {
-		if (pending) return;
-		const next = !active;
-		active = next;
-		if (!onchange) return;
-
-		pending = true;
-		problem = '';
-		try {
-			await onchange(next);
-		} catch (error) {
-			active = !next;
-			problem = error instanceof Error ? error.message : `Could not update ${config.list}.`;
-		} finally {
-			pending = false;
-		}
-	}
+	const active = $derived(saved.has(collection, variationId));
+	const pending = $derived(saved.isPending(collection, variationId));
+	const problem = $derived(saved.errorFor(collection, variationId));
 </script>
 
 <div class="collection {size} {variant}" class:solid>
@@ -76,7 +39,7 @@
 		aria-busy={pending}
 		aria-label={variant === 'icon' ? `${config.label}: ${title}` : undefined}
 		title={active ? `Remove from ${config.list}` : `Add to ${config.list}`}
-		onclick={toggle}
+		onclick={() => saved.toggle(collection, variationId)}
 	>
 		<Icon name={config.icon} size={size === 'sm' ? 18 : 20} />
 		{#if variant === 'label'}{config.label}{/if}
@@ -140,12 +103,10 @@
 		color: var(--accent-strong);
 	}
 
-	/* A light tint, not a solid fill, so the clock's hands stay visible. */
 	.active :global(svg) {
 		fill: color-mix(in srgb, currentColor 22%, transparent);
 	}
 
-	/* Solid look used on the Explore cards: filled when on, outlined when off. */
 	.solid button {
 		border-color: var(--border);
 		background: #fff;
@@ -170,7 +131,7 @@
 
 	.error {
 		position: absolute;
-		top: calc(100% + 4px);
+		bottom: calc(100% + 6px);
 		left: 0;
 		z-index: 2;
 		width: max-content;
@@ -193,6 +154,12 @@
 
 		.md.label button {
 			padding: 0 12px;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		button {
+			transition: none;
 		}
 	}
 </style>

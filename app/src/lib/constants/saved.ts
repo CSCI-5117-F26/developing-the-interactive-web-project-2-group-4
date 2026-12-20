@@ -1,0 +1,1 @@
+export const SAVED_LISTS = ['favorites', 'tryLater'] as const;

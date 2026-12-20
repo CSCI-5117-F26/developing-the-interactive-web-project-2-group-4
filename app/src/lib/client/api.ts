@@ -1,5 +1,6 @@
 import type { LikeState } from '#lib/types/explore.ts';
 import type { RecipeFields, RecipePatch, VariationPatch } from '#lib/types/recipe.ts';
+import type { SavedList } from '#lib/types/saved.ts';
 
 export class ApiError extends Error {
 	readonly status: number;
@@ -82,4 +83,8 @@ export function setPosted(variationId: string, posted: boolean): Promise<{ poste
 
 export function setLike(variationId: string, liked: boolean): Promise<LikeState> {
 	return request(`/api/explore/${variationId}/like`, { method: liked ? 'PUT' : 'DELETE' });
+}
+
+export async function setSaved(list: SavedList, variationId: string, saved: boolean): Promise<void> {
+	await request(`/api/saved/${list}/${variationId}`, { method: saved ? 'PUT' : 'DELETE' });
 }

@@ -13,7 +13,6 @@ export interface RecipeDoc {
 	description: string;
 	cuisine: string;
 	durationMinutes?: number;
-	// Empty slots preserve the URL numbers of surviving variations.
 	variations: (VariationRef | null)[];
 	bestVariationId?: ObjectId;
 	course?: string;
@@ -43,14 +42,19 @@ export interface RecipeVariationDoc {
 	updatedAt?: Date;
 }
 
+export interface UserDoc {
+	_id: ObjectId;
+	name: string;
+	favorites?: ObjectId[];
+	tryLater?: ObjectId[];
+}
+
 export interface IngredientDoc {
 	_id: ObjectId;
 	name: string;
 	measurements: string[];
 }
 
-// One document per (user, posted variation) pair; the unique index on the pair
-// makes "one user, one like" a database guarantee.
 export interface LikeDoc {
 	_id: ObjectId;
 	userId: ObjectId;

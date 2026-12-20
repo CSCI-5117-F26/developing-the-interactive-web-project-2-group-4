@@ -4,6 +4,7 @@
 	import LikeButton from '#lib/components/explore/LikeButton.svelte';
 	import RecipeScreen from '#lib/components/recipe/RecipeScreen.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import { SAVED_LISTS } from '#lib/constants/saved.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -29,9 +30,11 @@
 				likes={data.likes}
 				own={data.own}
 			/>
-			<!-- UI only for now: see CollectionButton for how to connect these. -->
-			<CollectionButton collection="favorites" title={data.recipe.title} />
-			<CollectionButton collection="tryLater" title={data.recipe.title} />
+			{#if !data.own}
+				{#each SAVED_LISTS as collection (collection)}
+					<CollectionButton {collection} variationId={data.variation.id} title={data.recipe.title} />
+				{/each}
+			{/if}
 		{/snippet}
 	</RecipeScreen>
 {/key}

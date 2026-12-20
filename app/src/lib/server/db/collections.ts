@@ -1,19 +1,21 @@
 import type { Collection } from 'mongodb';
 import { db } from './client.ts';
-import type { IngredientDoc, LikeDoc, RecipeDoc, RecipeVariationDoc } from './schema.ts';
+import type { IngredientDoc, LikeDoc, RecipeDoc, RecipeVariationDoc, UserDoc } from './schema.ts';
 
 export interface Collections {
 	recipes: Collection<RecipeDoc>;
 	variations: Collection<RecipeVariationDoc>;
 	ingredients: Collection<IngredientDoc>;
 	likes: Collection<LikeDoc>;
+	users: Collection<UserDoc>;
 }
 
 const collections: Collections = {
 	recipes: db.collection<RecipeDoc>('recipe'),
 	variations: db.collection<RecipeVariationDoc>('recipevariations'),
 	ingredients: db.collection<IngredientDoc>('ingredients'),
-	likes: db.collection<LikeDoc>('likes')
+	likes: db.collection<LikeDoc>('likes'),
+	users: db.collection<UserDoc>('auth_users')
 };
 
 let ready: Promise<void> | undefined;
