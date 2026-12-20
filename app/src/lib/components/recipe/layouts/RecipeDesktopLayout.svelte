@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import NotebookPage from '#lib/components/notebook/NotebookPage.svelte';
+	import { getRecipeEditor } from '#lib/client/recipe-editor.svelte.ts';
 	import Tabs from '#lib/components/ui/Tabs.svelte';
 	import BatchSizeControl from '../BatchSizeControl.svelte';
 	import RecipeOverview from '../RecipeOverview.svelte';
@@ -10,9 +11,13 @@
 
 	interface Props {
 		header: Snippet;
+		actions?: Snippet;
+		toolbar?: Snippet;
 	}
 
-	let { header }: Props = $props();
+	let { header, actions, toolbar }: Props = $props();
+
+	const editor = getRecipeEditor();
 
 	let detail = $state<SectionId>('notes');
 	let cooking = $state<SectionId>('ingredients');
@@ -24,7 +29,7 @@
 			<div class="spread">
 				<section class="leaf left" aria-label="About this dish">
 					<span class="margin-line" aria-hidden="true"></span>
-					<RecipeOverview />
+					<RecipeOverview {actions} {toolbar} />
 					<div class="pane details">
 						<Tabs tabs={DETAIL_SECTIONS} bind:value={detail} label="Notes and nutrition">
 							{#snippet children(id)}
@@ -36,7 +41,9 @@
 
 				<section class="leaf right" aria-label="Cooking">
 					<div class="toolbar">
-						<SaveIndicator />
+						{#if !editor.viewOnly}
+							<SaveIndicator />
+						{/if}
 						<BatchSizeControl />
 					</div>
 					<div class="pane">

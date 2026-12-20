@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import TapedPhoto from '#lib/components/notebook/TapedPhoto.svelte';
 	import EditToggle from '#lib/components/ui/EditToggle.svelte';
 	import LabeledBox from '#lib/components/ui/LabeledBox.svelte';
@@ -9,9 +10,11 @@
 
 	interface Props {
 		size?: 'md' | 'sm';
+		actions?: Snippet;
+		toolbar?: Snippet;
 	}
 
-	let { size = 'md' }: Props = $props();
+	let { size = 'md', actions, toolbar }: Props = $props();
 
 	const editor = getRecipeEditor();
 	const readonly = $derived(!editor.editing);
@@ -29,7 +32,8 @@
 			{readonly}
 			oninput={(event) => editor.setRecipe('title', event.currentTarget.value)}
 		/>
-		{#if !editor.draft}
+		{@render actions?.()}
+		{#if !editor.draft && !editor.viewOnly}
 			<EditToggle
 				editing={editor.editing}
 				ontoggle={() => editor.toggleEditing()}
@@ -39,25 +43,31 @@
 		{/if}
 	</div>
 
-	<p class="variation">
-		<input
-			class="field variation-name"
-			aria-label="Variation name"
-			placeholder={editor.draft ? 'Original' : 'Variation name'}
-			value={variation.name}
-			maxlength={LIMITS.shortText}
-			{readonly}
-			oninput={(event) => editor.set('name', event.currentTarget.value)}
-		/>
-		<span>(Variation {variation.number})</span>
-	</p>
+	{#if !editor.viewOnly}
+		<p class="variation">
+			<input
+				class="field variation-name"
+				aria-label="Variation name"
+				placeholder={editor.draft ? 'Original' : 'Variation name'}
+				value={variation.name}
+				maxlength={LIMITS.shortText}
+				{readonly}
+				oninput={(event) => editor.set('name', event.currentTarget.value)}
+			/>
+			<span>(Variation {variation.number})</span>
+		</p>
+	{/if}
+
+	{#if toolbar}
+		<div class="toolbar">{@render toolbar()}</div>
+	{/if}
 
 	<div class="meta">
 		<LabeledBox label="Cuisine" {size}>
 			<input
 				class="field"
 				value={editor.recipe.cuisine}
-				placeholder="e.g. Indian"
+				placeholder={editor.viewOnly ? '—' : 'e.g. Indian'}
 				maxlength={LIMITS.shortText}
 				{readonly}
 				oninput={(event) => editor.setRecipe('cuisine', event.currentTarget.value)}
@@ -85,7 +95,7 @@
 				inputmode="numeric"
 				aria-label="Duration in minutes"
 				value={editor.recipe.durationMinutes ?? ''}
-				placeholder="45"
+				placeholder={editor.viewOnly ? '—' : '45'}
 				{readonly}
 				oninput={(event) => {
 					const minutes = event.currentTarget.valueAsNumber;
@@ -176,6 +186,19 @@
 		margin-left: 0;
 		padding: 0;
 		font-size: 16px;
+	}
+
+	.toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+		margin-top: -4px;
+	}
+
+	.sm .toolbar {
+		gap: 6px;
+		margin-top: -2px;
 	}
 
 	.meta {

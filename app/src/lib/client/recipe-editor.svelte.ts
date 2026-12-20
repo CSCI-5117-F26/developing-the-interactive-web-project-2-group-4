@@ -30,7 +30,9 @@ export class RecipeEditor {
 	constructor(
 		recipe: RecipeData,
 		variation: VariationData,
-		readonly draft = false
+		readonly draft = false,
+		/** Someone else's posted recipe: shown read-only, never saved. */
+		readonly viewOnly = false
 	) {
 		this.editing = draft;
 		this.recipe = $state(recipe);
@@ -84,6 +86,7 @@ export class RecipeEditor {
 	}
 
 	toggleEditing() {
+		if (this.viewOnly) return;
 		this.editing = !this.editing;
 		if (!this.editing) void this.flush();
 	}

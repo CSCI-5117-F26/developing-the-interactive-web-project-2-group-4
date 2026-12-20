@@ -1,3 +1,4 @@
+import type { LikeState } from '#lib/types/explore.ts';
 import type { RecipeFields, RecipePatch, VariationPatch } from '#lib/types/recipe.ts';
 
 export class ApiError extends Error {
@@ -73,4 +74,12 @@ export async function importRecipeFromPhoto(photo: Blob): Promise<{ url: string 
 		throw new ApiError(response.status, data?.message ?? response.statusText);
 	}
 	return response.json();
+}
+
+export function setPosted(variationId: string, posted: boolean): Promise<{ posted: boolean }> {
+	return request(`/api/variations/${variationId}/post`, { method: posted ? 'PUT' : 'DELETE' });
+}
+
+export function setLike(variationId: string, liked: boolean): Promise<LikeState> {
+	return request(`/api/explore/${variationId}/like`, { method: liked ? 'PUT' : 'DELETE' });
 }

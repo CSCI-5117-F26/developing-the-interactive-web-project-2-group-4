@@ -5,7 +5,7 @@ import { toRecipeData } from '#lib/server/db/mappers.ts';
 import type { RecipeDoc } from '#lib/server/db/schema.ts';
 import type { Course, RecipeData, RecipePatch, VariationPatch } from '#lib/types/recipe.ts';
 import { authorIdOf, findOwnedRecipe } from './ownership.ts';
-import { newVariationDoc, variationFields } from './variations.ts';
+import { newVariationDoc, publicNameOf, variationFields } from './variations.ts';
 
 export async function getRecipe(userId: string, recipeId: ObjectId): Promise<RecipeData | null> {
 	const doc = await findOwnedRecipe(userId, recipeId);
@@ -76,17 +76,30 @@ export async function updateRecipe(
 	if (patch.course !== undefined) set.course = patch.course;
 	if (patch.durationMinutes != null) set.durationMinutes = patch.durationMinutes;
 
-	const { recipes } = await getCollections();
+	const { recipes, variations } = await getCollections();
 	const result = await recipes.updateOne({ _id: recipeId, authorId }, { $set: set });
-	return result.matchedCount === 1;
+	if (result.matchedCount !== 1) return false;
+
+	// Keep the name shown on Explore in step with a renamed recipe.
+	if (set.name !== undefined) {
+		await variations.updateMany(
+			{ recipeId, visibility: true },
+			{ $set: { publicName: publicNameOf(set.name) } }
+		);
+	}
+	return true;
 }
 
 export async function deleteRecipe(userId: string, recipeId: ObjectId): Promise<boolean> {
 	const authorId = authorIdOf(userId);
 	if (!authorId) return false;
 
-	const { recipes, variations } = await getCollections();
+	const { recipes, variations, likes } = await getCollections();
 	const result = await recipes.deleteOne({ _id: recipeId, authorId });
-	if (result.deletedCount === 1) await variations.deleteMany({ recipeId });
-	return result.deletedCount === 1;
+	if (result.deletedCount !== 1) return false;
+
+	const variationIds = await variations.distinct('_id', { recipeId });
+	await variations.deleteMany({ recipeId });
+	if (variationIds.length) await likes.deleteMany({ variationId: { $in: variationIds } });
+	return true;
 }

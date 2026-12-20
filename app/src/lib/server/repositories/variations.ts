@@ -68,11 +68,34 @@ export async function updateVariation(
 	return true;
 }
 
+/** Posts the variation to the Explore page, or takes it back down. Owner only. */
+export async function setVariationPosted(
+	userId: string,
+	variationId: ObjectId,
+	posted: boolean
+): Promise<boolean> {
+	const { variations } = await getCollections();
+	const current = await variations.findOne({ _id: variationId }, { projection: { recipeId: 1 } });
+	const recipe = current && (await findOwnedRecipe(userId, current.recipeId));
+	if (!recipe) return false;
+
+	// The collection's validator requires a non-blank publicName on every posted
+	// variation: it is the name other users see, so use the recipe's title.
+	const set: Partial<RecipeVariationDoc> = { visibility: posted };
+	if (posted) set.publicName = publicNameOf(recipe.name);
+	await variations.updateOne({ _id: variationId }, { $set: set });
+	return true;
+}
+
+export function publicNameOf(title: string): string {
+	return title.trim() || 'Untitled recipe';
+}
+
 export async function deleteVariation(userId: string, variationId: ObjectId): Promise<boolean> {
 	const authorId = authorIdOf(userId);
 	if (!authorId) return false;
 
-	const { recipes, variations } = await getCollections();
+	const { recipes, variations, likes } = await getCollections();
 	const variation = await variations.findOne({ _id: variationId }, { projection: { recipeId: 1 } });
 	if (!variation || !(await findOwnedRecipe(userId, variation.recipeId))) return false;
 
@@ -81,6 +104,7 @@ export async function deleteVariation(userId: string, variationId: ObjectId): Pr
 		{ $unset: { 'variations.$': '' }, $set: { updatedAt: new Date() } }
 	);
 	await variations.deleteOne({ _id: variationId, recipeId: variation.recipeId });
+	await likes.deleteMany({ variationId });
 	return true;
 }
 

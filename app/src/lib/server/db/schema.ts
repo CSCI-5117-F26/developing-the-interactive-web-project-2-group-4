@@ -48,3 +48,12 @@ export interface IngredientDoc {
 	name: string;
 	measurements: string[];
 }
+
+// One document per (user, posted variation) pair; the unique index on the pair
+// makes "one user, one like" a database guarantee.
+export interface LikeDoc {
+	_id: ObjectId;
+	userId: ObjectId;
+	variationId: ObjectId;
+	createdAt: Date;
+}

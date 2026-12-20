@@ -14,9 +14,11 @@
 
 	interface Props {
 		header: Snippet;
+		actions?: Snippet;
+		toolbar?: Snippet;
 	}
 
-	let { header }: Props = $props();
+	let { header, actions, toolbar }: Props = $props();
 
 	const editor = getRecipeEditor();
 	const reducedMotion = new MediaQuery(REDUCED_MOTION_QUERY);
@@ -30,7 +32,7 @@
 		<span class="margin-line" aria-hidden="true"></span>
 
 		<div class="overview">
-			<RecipeOverview size="sm" />
+			<RecipeOverview size="sm" {actions} {toolbar} />
 		</div>
 
 		<div class="sheet">
@@ -48,7 +50,7 @@
 			{/key}
 		</div>
 
-		{#if editor.draft || editor.editing || editor.saveStatus !== 'saved'}
+		{#if !editor.viewOnly && (editor.draft || editor.editing || editor.saveStatus !== 'saved')}
 			<div class="status"><SaveIndicator /></div>
 		{/if}
 		<SectionNav bind:value={section} />
