@@ -12,7 +12,7 @@ export async function getRecipe(userId: string, recipeId: ObjectId): Promise<Rec
 	return doc ? toRecipeData(doc) : null;
 }
 
-export async function listRecipes(userId: string): Promise<Pick<RecipeData, 'id' | 'title'>[]> {
+export async function listRecipes(userId: string, includeVariations = false) {
 	const authorId = authorIdOf(userId);
 	if (!authorId) return [];
 
@@ -20,8 +20,17 @@ export async function listRecipes(userId: string): Promise<Pick<RecipeData, 'id'
 	return recipes
 		.find({ authorId })
 		.sort({ updatedAt: -1, _id: -1 })
-		.project<Pick<RecipeDoc, '_id' | 'name'>>({ name: 1 })
-		.map(({ _id, name }) => ({ id: _id.toHexString(), title: name }))
+		.project<Pick<RecipeDoc, '_id' | 'name'> & Partial<Pick<RecipeDoc, 'variations'>>>({
+			name: 1,
+			...(includeVariations && { variations: 1 })
+		})
+		.map(({ _id, name, variations }) => ({
+			id: _id.toHexString(),
+			title: name,
+			variations: (variations ?? []).flatMap((ref) =>
+				ref ? [{ id: ref._id.toHexString(), title: ref.name }] : []
+			)
+		}))
 		.toArray();
 }
 
