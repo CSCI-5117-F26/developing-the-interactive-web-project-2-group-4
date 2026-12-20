@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { tick } from 'svelte';
 	import RecipeList from '#lib/components/recipe/RecipeList.svelte';
 	import type { PageProps } from './$types';
@@ -10,7 +11,7 @@
 	let dialog = $state<HTMLDialogElement>();
 	let recipeId = $state('');
 	let selectedId = $state('');
-	let feedback = $state('');
+	let importing = $state(false);
 	let importError = $state('');
 	const recipe = $derived(data.recipes.find(({ id }) => id === recipeId));
 	const selectedVariation = $derived(recipe?.variations.find(({ id }) => id === selectedId));
@@ -19,26 +20,23 @@
 		recipeId = id;
 		selectedId = '';
 		importError = '';
-		feedback = '';
 		await tick();
 		dialog?.showModal();
 	}
 
-	function importVariation(event: SubmitEvent) {
+	async function importVariation(event: SubmitEvent) {
 		event.preventDefault();
-		if (!recipe || !selectedVariation) return;
+		if (!recipe || !selectedVariation || importing) return;
 
+		importing = true;
+		importError = '';
 		try {
-			sessionStorage.setItem(
-				'kitchen-import',
-				JSON.stringify({ recipeId: recipe.id, variationId: selectedVariation.id })
-			);
+			await goto(`/kitchen/${recipe.id}/${selectedVariation.id}`);
 		} catch {
-			importError = 'Could not save your selection. Please try again.';
-			return;
+			importError = 'Could not open the variation. Please try again.';
+		} finally {
+			importing = false;
 		}
-		feedback = `“${selectedVariation.title}” from “${recipe.title}” is ready for the kitchen.`;
-		dialog?.close();
 	}
 </script>
 
@@ -52,9 +50,6 @@
 		>
 			Import to kitchen
 		</button>
-	{/snippet}
-	{#snippet footer()}
-		<p class="feedback" role="status">{feedback}</p>
 	{/snippet}
 </RecipeList>
 
@@ -79,7 +74,9 @@
 		{/if}
 		<div class="dialog-actions">
 			<button class="action" type="button" onclick={() => dialog?.close()}>Cancel</button>
-			<button class="primary" type="submit" disabled={!selectedVariation}>Import</button>
+			<button class="primary" type="submit" disabled={!selectedVariation || importing}>
+				{importing ? 'Opening…' : 'Import'}
+			</button>
 		</div>
 	</form>
 </dialog>
@@ -163,9 +160,5 @@
 
 	.error {
 		color: var(--danger);
-	}
-
-	.feedback {
-		margin: 0;
 	}
 </style>
