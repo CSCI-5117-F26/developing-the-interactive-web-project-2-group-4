@@ -1,10 +1,9 @@
 <script lang="ts">
-	import Icon from '#lib/components/ui/Icon.svelte';
+	import SearchBar from '#lib/components/layout/SearchBar.svelte';
 	import { COOKBOOKS, FEATURED_COOKBOOK } from '#lib/constants/home.ts';
 	import AddRecipeMenu from './AddRecipeMenu.svelte';
 	import CookbookCard from './CookbookCard.svelte';
 	import HomeHeader from './HomeHeader.svelte';
-	import HomeSearch from './HomeSearch.svelte';
 
 	interface Props {
 		user: { name: string; image: string | null };
@@ -19,15 +18,12 @@
 	<main>
 		<section>
 			<h1>What are we cooking today?</h1>
-			<HomeSearch />
+			<SearchBar size="lg" />
 		</section>
 
 		<section class="shelf" aria-label="Your cookbooks">
 			<CookbookCard cookbook={FEATURED_COOKBOOK} featured>
 				{#snippet actions()}
-					<a class="text-action" href={FEATURED_COOKBOOK.href}>
-						Open recipes <Icon name="arrowRight" size={18} />
-					</a>
 					<AddRecipeMenu />
 				{/snippet}
 			</CookbookCard>

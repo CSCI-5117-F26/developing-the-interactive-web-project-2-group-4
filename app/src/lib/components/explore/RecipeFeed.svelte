@@ -15,6 +15,7 @@
 		cards: Card[];
 		collections?: readonly SavedList[];
 		showLike?: boolean;
+		intro?: Snippet;
 		empty: Snippet;
 	}
 
@@ -26,6 +27,7 @@
 		cards,
 		collections = SAVED_LISTS,
 		showLike = true,
+		intro,
 		empty
 	}: Props = $props();
 </script>
@@ -46,6 +48,8 @@
 				<h1>{heading}</h1>
 				<p class="lede">{lede}</p>
 			</hgroup>
+
+			{@render intro?.()}
 
 			{#if cards.length}
 				<RecipeCardGrid {cards} {collections} {showLike} />

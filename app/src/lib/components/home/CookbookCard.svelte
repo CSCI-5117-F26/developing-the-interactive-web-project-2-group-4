@@ -12,23 +12,19 @@
 	let { cookbook, featured = false, actions }: Props = $props();
 </script>
 
-<svelte:element
-	this={actions ? 'article' : 'a'}
-	href={actions ? undefined : cookbook.href}
-	class={['card', featured && 'featured']}
->
+<article class={['card', featured && 'featured']}>
 	<span class="ribbon" aria-hidden="true"></span>
 	<span class="icon"><Icon name={cookbook.icon} size={featured ? 26 : 20} /></span>
 
 	<div class="label">
 		<p class="eyebrow">{cookbook.eyebrow}</p>
-		<h2>{cookbook.title}</h2>
+		<h2><a class="cover" href={cookbook.href}>{cookbook.title}</a></h2>
 	</div>
 
 	{#if actions}
 		<footer class="actions">{@render actions()}</footer>
 	{/if}
-</svelte:element>
+</article>
 
 <style>
 	.card {
@@ -52,8 +48,30 @@
 		transition: transform 150ms ease;
 	}
 
-	a.card:hover {
+	.card:hover {
 		transform: translateY(-3px);
+	}
+
+	.card:has(.cover:focus-visible) {
+		outline: 3px solid var(--accent);
+		outline-offset: 6px;
+	}
+
+	.cover {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.cover::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		border-radius: inherit;
+	}
+
+	.cover:focus-visible {
+		outline: none;
 	}
 
 	.card::before {
@@ -153,8 +171,10 @@
 	}
 
 	.actions {
+		position: relative;
+		z-index: 2;
 		display: flex;
-		flex-direction: column;  
+		flex-direction: column;
 		align-items: flex-start;
 		gap: 14px;
 	}

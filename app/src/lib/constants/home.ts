@@ -12,7 +12,7 @@ export interface AddRecipeOption {
 	label: string;
 	icon: IconName;
 	href: string;
-	upload?: boolean; 
+	upload?: boolean;
 }
 
 export const FEATURED_COOKBOOK: Cookbook = {
@@ -24,7 +24,7 @@ export const FEATURED_COOKBOOK: Cookbook = {
 };
 
 export const COOKBOOKS: Cookbook[] = [
-	{ id: 'favorites', eyebrow: 'My favorites', title: 'Flavourites', icon: 'heart', href: '/favorites' },
+	{ id: 'favorites', eyebrow: 'My favorites', title: 'Flavourites', icon: 'star', href: '/favorites' },
 	{ id: 'try-later', eyebrow: 'Try later', title: 'Fry Later', icon: 'clock', href: '/try-later' },
 	{ id: 'kitchen', eyebrow: 'Fork around', title: 'Kitchen', icon: 'pot', href: '/kitchen' },
 	{ id: 'explore', eyebrow: 'Explore', title: 'SpoonFeed', icon: 'compass', href: '/explore' }
