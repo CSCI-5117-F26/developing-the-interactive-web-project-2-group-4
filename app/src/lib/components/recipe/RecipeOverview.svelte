@@ -109,7 +109,7 @@
 	<TapedPhoto
 		src={variation.image}
 		alt="Photo of {editor.recipe.title}"
-		{readonly}
+		readonly={editor.viewOnly || editor.draftSaving}
 		{size}
 		onpick={async (file: File) => editor.set('image', await photoToDataUrl(file))}
 	/>
