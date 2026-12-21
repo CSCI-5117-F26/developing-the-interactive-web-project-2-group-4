@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import { getMichefelinStars } from '#lib/utils/likes.ts';
 	import { SAVED_LISTS } from '#lib/constants/saved.ts';
 	import type { ExploreCard } from '#lib/types/explore.ts';
 	import type { SavedList } from '#lib/types/saved.ts';
@@ -17,6 +18,8 @@
 	}
 
 	let { card, collections = SAVED_LISTS, showLike = true, actions }: Props = $props();
+	let likes = $derived(card.likes);
+	const michefelinStars = $derived(getMichefelinStars(likes));
 
 	const tags = $derived(
 		[card.cuisine, card.course, card.durationMinutes ? `${card.durationMinutes} min` : ''].filter(
@@ -35,9 +38,22 @@
 	</div>
 
 	<div class="body">
-		<h2>
+		<!-- <h2>
 			<a href={resolve('/(app)/explore/[variationId]', { variationId: card.id })}>{card.title}</a>
-		</h2>
+		</h2> -->
+		<div class="title-row">
+			<h2>
+				<a href={resolve('/(app)/explore/[variationId]', { variationId: card.id })}>{card.title}</a>
+			</h2>
+			{#if michefelinStars > 0}
+				<div class="michefelin-stars" role="img" aria-label="{michefelinStars} Michefellin {michefelinStars === 1 ? 'Star':'Stars'}"
+					title="{michefelinStars} Michefellin {michefelinStars === 1 ? 'Star':'Stars'}">
+					{#each Array(michefelinStars) as _}
+						<Icon name="michefelinStar" size = {22} strokeWidth={2} />
+					{/each}
+				</div>
+			{/if}
+		</div>
 
 		{#if tags.length || card.own}
 			<ul class="tags" aria-label="Details">
@@ -58,6 +74,9 @@
 					own={card.own}
 					size="sm"
 					solid
+					onchange={(state) => {
+						likes = state.likes;
+					}}
 				/>
 			{/if}
 			{#if !card.own}
@@ -193,5 +212,26 @@
 		display: flex;
 		gap: 10px;
 		margin-left: auto;
+	}
+
+	.title-row {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.title-row h2 {
+		min-width: 0;
+	}
+
+	.michefelin-stars {
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		gap: 3px;
+		flex-shrink: 0;
+		margin-top: 4px;
+		color: #D3072B;
 	}
 </style>
