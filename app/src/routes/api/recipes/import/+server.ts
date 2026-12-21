@@ -22,7 +22,6 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 		course: extracted.course,
 		durationMinutes: extracted.durationMinutes,
 		variation: {
-			image: `data:${mime};base64,${base64}`,
 			notes: extracted.notes,
 			preparation: extracted.preparation,
 			procedure: extracted.procedure,
