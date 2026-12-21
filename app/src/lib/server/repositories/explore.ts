@@ -33,6 +33,18 @@ export async function listExploreCards(userId: string): Promise<ExploreCard[]> {
 	return me ? findCards(me, {}, FEED_LIMIT) : [];
 }
 
+/** The recipes this user has posted to Explore, most loved first. */
+export async function listPostedCards(userId: string): Promise<ExploreCard[]> {
+	const me = authorIdOf(userId);
+	if (!me) return [];
+
+	const { recipes } = await getCollections();
+	const own = await recipes.find({ authorId: me }, { projection: { _id: 1 } }).toArray();
+	if (own.length === 0) return [];
+
+	return findCards(me, { recipeId: { $in: own.map((recipe) => recipe._id) } }, FEED_LIMIT);
+}
+
 export async function getExploreCards(userId: string, ids: ObjectId[]): Promise<ExploreCard[]> {
 	const me = authorIdOf(userId);
 	if (!me || ids.length === 0) return [];
