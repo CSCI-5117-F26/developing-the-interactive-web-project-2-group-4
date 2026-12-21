@@ -160,6 +160,10 @@ export async function setSaved(
 	await request(`/api/saved/${list}/${variationId}`, { method: saved ? 'PUT' : 'DELETE' });
 }
 
+export function uploadProfilePicture(image: string): Promise<{ url: string }> {
+	return request('/api/profile/image', { method: 'PUT', body: JSON.stringify({ image }) });
+}
+
 export async function saveProfile(fields: ProfileFields): Promise<void> {
 	await request('/api/profile', { method: 'PUT', body: JSON.stringify(fields) });
 }

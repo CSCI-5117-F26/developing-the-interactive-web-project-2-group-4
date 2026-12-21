@@ -5,6 +5,7 @@
 	import { ApiError, saveProfile, setPosted } from '#lib/client/api.ts';
 	import RecipeCardGrid from '#lib/components/explore/RecipeCardGrid.svelte';
 	import AppHeader from '#lib/components/layout/AppHeader.svelte';
+	import ProfilePicture from '#lib/components/layout/ProfilePicture.svelte';
 	import NotebookPage from '#lib/components/notebook/NotebookPage.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import type { ExploreCard } from '#lib/types/explore.ts';
@@ -119,13 +120,7 @@
 			<p class="visually-hidden" role="status">{status}</p>
 
 			<section class="profile" aria-labelledby="profile-heading">
-				<div class="avatar" aria-hidden="true">
-					{#if data.profile.profilePicture}
-						<img src={data.profile.profilePicture} alt="" />
-					{:else}
-						<Icon name="user" size={40} strokeWidth={1.5} />
-					{/if}
-				</div>
+				<ProfilePicture src={data.profile.profilePicture ?? data.user.image} />
 
 				<form class="info" onsubmit={save}>
 					<div class="title-row">
@@ -261,25 +256,6 @@
 		display: flex;
 		align-items: flex-start;
 		gap: clamp(16px, 2.5vw, 28px);
-	}
-
-	.avatar {
-		display: grid;
-		flex: none;
-		place-items: center;
-		width: 88px;
-		height: 88px;
-		overflow: hidden;
-		border: 1px solid var(--accent-border);
-		border-radius: 50%;
-		background: var(--accent-soft);
-		color: var(--accent-strong);
-	}
-
-	.avatar img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
 	}
 
 	.info {
@@ -511,11 +487,6 @@
 	@media (max-width: 599px) {
 		.profile {
 			flex-direction: column;
-		}
-
-		.avatar {
-			width: 72px;
-			height: 72px;
 		}
 	}
 </style>

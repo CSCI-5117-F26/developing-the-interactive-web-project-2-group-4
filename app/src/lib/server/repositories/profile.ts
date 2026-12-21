@@ -1,4 +1,5 @@
 import { getCollections } from '#lib/server/db/collections.ts';
+import { imageSource } from '#lib/server/storage/images.ts';
 import type { ProfileData, ProfileFields } from '#lib/types/profile.ts';
 import { authorIdOf } from './ownership.ts';
 
@@ -28,18 +29,25 @@ export async function getProfile(userId: string): Promise<ProfileData | null> {
 		lastName: user.lastName ?? '',
 		email: user.contactEmail ?? user.email ?? '',
 		phone: user.phone ?? '',
-		profilePicture: user.profilePictureKey ?? null,
+		profilePicture: imageSource(user.profilePictureKey, '/api/profile/image'),
 		completed: user.profileCompletedAt instanceof Date
 	};
 }
 
-export async function isProfileComplete(userId: string): Promise<boolean> {
+export async function getProfilePicture(userId: string): Promise<string | null> {
+	const id = authorIdOf(userId);
+	if (!id) return null;
+	const { users } = await getCollections();
+	const user = await users.findOne({ _id: id }, { projection: { profilePictureKey: 1 } });
+	return user?.profilePictureKey ?? null;
+}
+
+export async function saveProfilePicture(userId: string, key: string): Promise<boolean> {
 	const id = authorIdOf(userId);
 	if (!id) return false;
-
 	const { users } = await getCollections();
-	const user = await users.findOne({ _id: id }, { projection: { profileCompletedAt: 1 } });
-	return user?.profileCompletedAt instanceof Date;
+	const result = await users.updateOne({ _id: id }, { $set: { profilePictureKey: key } });
+	return result.matchedCount === 1;
 }
 
 export async function saveProfile(userId: string, fields: ProfileFields): Promise<boolean> {

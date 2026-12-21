@@ -6,7 +6,7 @@ export interface ProfileFields {
 }
 
 export interface ProfileData extends ProfileFields {
-	/** Placeholder for now: profile picture upload is not implemented yet. */
+	/** Browser URL for the saved profile photo. */
 	profilePicture: string | null;
 	completed: boolean;
 }

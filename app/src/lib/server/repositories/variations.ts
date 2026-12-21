@@ -2,6 +2,7 @@ import { ObjectId } from 'mongodb';
 import { getCollections } from '#lib/server/db/collections.ts';
 import { toVariationData } from '#lib/server/db/mappers.ts';
 import type { RecipeVariationDoc, VariationIngredient } from '#lib/server/db/schema.ts';
+import { storeImage } from '#lib/server/storage/images.ts';
 import type { KitchenRecipeChanges, VariationData, VariationPatch } from '#lib/types/recipe.ts';
 import { findExactIngredients, getIngredientNames, resolveIngredientIds } from './ingredients.ts';
 import { authorIdOf, findOwnedRecipe } from './ownership.ts';
@@ -50,6 +51,19 @@ export async function getVariationByNumber(
 
 	const names = await getIngredientNames((doc.ingredients ?? []).map((item) => item.ingredientId));
 	return toVariationData(doc, number, names);
+}
+
+export async function getOwnedVariationImage(
+	userId: string,
+	variationId: ObjectId
+): Promise<string | null> {
+	const { variations } = await getCollections();
+	const variation = await variations.findOne(
+		{ _id: variationId },
+		{ projection: { pictureKey: 1, recipeId: 1 } }
+	);
+	if (!variation?.pictureKey || !(await findOwnedRecipe(userId, variation.recipeId))) return null;
+	return variation.pictureKey;
 }
 
 export async function updateVariation(
@@ -226,7 +240,7 @@ export async function variationFields(patch: VariationPatch): Promise<Partial<Re
 
 	if (patch.name !== undefined) set.name = patch.name;
 	if (patch.notes !== undefined) set.notes = patch.notes;
-	if (patch.image) set.pictureKey = patch.image;
+	if (patch.image) set.pictureKey = await storeImage(patch.image, 'recipes');
 	if (patch.preparation !== undefined) set.prep = nonBlank(patch.preparation);
 	if (patch.procedure !== undefined) set.steps = nonBlank(patch.procedure);
 	if (patch.nutrition && Object.values(patch.nutrition).some((value) => value !== null)) {

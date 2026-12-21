@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { authClient } from '#lib/auth-client.js';
 	import { ApiError, saveProfile } from '#lib/client/api.ts';
-	import Icon from '#lib/components/ui/Icon.svelte';
+	import ProfilePicture from '#lib/components/layout/ProfilePicture.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -63,20 +63,7 @@
 		<p class="lede">Fill in your details to finish setting up your account.</p>
 
 		<form onsubmit={submit}>
-			<div class="avatar-row">
-				<div class="avatar" aria-hidden="true">
-					{#if data.profile.profilePicture}
-						<img src={data.profile.profilePicture} alt="" />
-					{:else}
-						<Icon name="user" size={36} />
-					{/if}
-				</div>
-				<div class="avatar-text">
-					<span class="label">Profile picture</span>
-					<button type="button" class="secondary" disabled>Upload photo</button>
-					<small>Photo uploads are coming soon.</small>
-				</div>
-			</div>
+			<ProfilePicture src={data.profile.profilePicture} inline />
 
 			<div class="row">
 				<label>
@@ -190,8 +177,7 @@
 		gap: 1.1rem;
 	}
 
-	label,
-	.label {
+	label {
 		color: var(--ink-soft);
 		font-weight: 600;
 	}
@@ -222,41 +208,6 @@
 		outline-offset: 1px;
 	}
 
-	.avatar-row {
-		display: flex;
-		align-items: center;
-		gap: 1rem;
-	}
-
-	.avatar {
-		display: grid;
-		flex: none;
-		place-items: center;
-		width: 80px;
-		height: 80px;
-		overflow: hidden;
-		border: 1px solid var(--accent-border);
-		border-radius: 50%;
-		background: var(--accent-soft);
-		color: var(--accent-strong);
-	}
-
-	.avatar img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-
-	.avatar-text {
-		display: grid;
-		justify-items: start;
-		gap: 0.35rem;
-	}
-
-	small {
-		color: var(--faint);
-	}
-
 	button:disabled {
 		cursor: default;
 		opacity: 0.6;
@@ -270,14 +221,6 @@
 		background: var(--accent);
 		color: white;
 		font-weight: 700;
-	}
-
-	.secondary {
-		padding: 0.4rem 0.8rem;
-		border: 1px solid var(--accent-border);
-		border-radius: 0.5rem;
-		background: transparent;
-		color: var(--accent-strong);
 	}
 
 	.link {
