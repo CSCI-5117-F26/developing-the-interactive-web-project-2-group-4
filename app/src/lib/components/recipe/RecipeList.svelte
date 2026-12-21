@@ -11,7 +11,13 @@
 		headingText: string;
 		kind: 'recipe' | 'variation';
 		user: { name: string; image: string | null };
-		items: { id: string; title: string; href: string }[];
+		items: {
+			id: string;
+			title: string;
+			href: string;
+			publicCount?: number;
+			publicName?: string | null;
+		}[];
 		onrename?: (id: string, title: string) => Promise<void>;
 		ondelete?: (id: string) => Promise<void>;
 		footer?: Snippet;
@@ -151,7 +157,22 @@
 								</form>
 							{:else}
 								<div class="row">
-									<a href={item.href}>{currentTitle}</a>
+									<div class="entry-title">
+										<div class="title-line">
+											<a href={item.href}>{currentTitle}</a>
+											{#if item.publicCount}
+												<span class="public-badge">
+													<Icon name="globe" size={14} />
+													{kind === 'variation'
+														? 'Public'
+														: `${item.publicCount} public variation${item.publicCount === 1 ? '' : 's'}`}
+												</span>
+											{/if}
+										</div>
+										{#if item.publicCount && item.publicName && item.publicName !== currentTitle}
+											<p class="public-name">Posted as {item.publicName}</p>
+										{/if}
+									</div>
 									{#if onrename}
 										<EditToggle
 											editing={false}
@@ -288,6 +309,43 @@
 	a:hover {
 		color: var(--accent-strong);
 		text-decoration: underline;
+	}
+
+	.entry-title {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.title-line {
+		display: flex;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: 2px 6px;
+	}
+
+	.title-line a {
+		flex: none;
+		max-width: 100%;
+	}
+
+	.public-badge {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		margin-left: 6px;
+		padding: 2px 7px;
+		border: 1px solid var(--accent-border);
+		border-radius: 999px;
+		color: var(--accent-strong);
+		font-size: 0.75rem;
+		font-weight: 600;
+	}
+
+	.public-name {
+		margin: 2px 6px 0;
+		color: var(--muted);
+		font-size: 0.85rem;
+		overflow-wrap: anywhere;
 	}
 
 	.cancel {

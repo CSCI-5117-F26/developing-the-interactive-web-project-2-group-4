@@ -21,6 +21,20 @@ export function newVariationDoc(recipeId: ObjectId, name: string): RecipeVariati
 	};
 }
 
+export async function getPostedVariationNames(
+	ids: ObjectId[]
+): Promise<Map<string, string | null>> {
+	if (!ids.length) return new Map();
+
+	const { variations } = await getCollections();
+	const posted = await variations
+		.find({ _id: { $in: ids }, visibility: true }, { projection: { publicName: 1 } })
+		.toArray();
+	return new Map(
+		posted.map(({ _id, publicName }) => [_id.toHexString(), publicName?.trim() || null])
+	);
+}
+
 export async function getVariationByNumber(
 	userId: string,
 	recipeId: ObjectId,
