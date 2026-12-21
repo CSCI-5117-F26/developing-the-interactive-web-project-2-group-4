@@ -7,6 +7,7 @@ import type {
 	RecipePatch,
 	VariationPatch
 } from '#lib/types/recipe.ts';
+import type { ProfileFields } from '#lib/types/profile.ts';
 import type { SavedList } from '#lib/types/saved.ts';
 
 export class ApiError extends Error {
@@ -130,4 +131,8 @@ export function setLike(variationId: string, liked: boolean): Promise<LikeState>
 
 export async function setSaved(list: SavedList, variationId: string, saved: boolean): Promise<void> {
 	await request(`/api/saved/${list}/${variationId}`, { method: saved ? 'PUT' : 'DELETE' });
+}
+
+export async function saveProfile(fields: ProfileFields): Promise<void> {
+	await request('/api/profile', { method: 'PUT', body: JSON.stringify(fields) });
 }
