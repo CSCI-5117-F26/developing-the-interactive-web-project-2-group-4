@@ -45,3 +45,15 @@ export interface VariationData extends VariationContent {
 
 export type RecipePatch = Partial<RecipeFields>;
 export type VariationPatch = Partial<VariationContent>;
+
+export interface KitchenAdjustments {
+	draft: KitchenRecipeChanges;
+	keepIngredients: string[];
+	servings: number;
+	targets: string[];
+	instructions: string;
+}
+
+export type KitchenRecipeChanges = Pick<VariationContent, 'preparation' | 'procedure' | 'notes'> & {
+	ingredients: Omit<IngredientLine, 'id'>[];
+};

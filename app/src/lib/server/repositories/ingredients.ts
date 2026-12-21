@@ -32,6 +32,21 @@ export async function getIngredientNames(ids: ObjectId[]): Promise<Map<string, s
 	return new Map(docs.map((doc) => [doc._id.toHexString(), doc.name]));
 }
 
+export async function findExactIngredients(names: string[]) {
+	if (names.length === 0) return new Map<string, Pick<IngredientDoc, '_id' | 'name'>>();
+	const { ingredients } = await getCollections();
+	const matches = await ingredients
+		.find({ name: { $in: names.map(exactName) } }, { projection: { name: 1 } })
+		.sort({ _id: 1 })
+		.toArray();
+	return new Map(matches.reverse().map(({ _id, name }) => [name.toLowerCase(), { _id, name }]));
+}
+
+export async function findExactIngredientNames(names: string[]): Promise<Map<string, string>> {
+	const matches = await findExactIngredients(names);
+	return new Map([...matches].map(([key, { name }]) => [key, name]));
+}
+
 export async function resolveIngredientIds(
 	lines: { name: string; unit: string }[]
 ): Promise<Map<string, ObjectId>> {

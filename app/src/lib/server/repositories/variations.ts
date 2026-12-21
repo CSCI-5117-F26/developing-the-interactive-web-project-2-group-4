@@ -2,8 +2,8 @@ import { ObjectId } from 'mongodb';
 import { getCollections } from '#lib/server/db/collections.ts';
 import { toVariationData } from '#lib/server/db/mappers.ts';
 import type { RecipeVariationDoc, VariationIngredient } from '#lib/server/db/schema.ts';
-import type { VariationData, VariationPatch } from '#lib/types/recipe.ts';
-import { getIngredientNames, resolveIngredientIds } from './ingredients.ts';
+import type { KitchenRecipeChanges, VariationData, VariationPatch } from '#lib/types/recipe.ts';
+import { findExactIngredients, getIngredientNames, resolveIngredientIds } from './ingredients.ts';
 import { authorIdOf, findOwnedRecipe } from './ownership.ts';
 
 export function newVariationDoc(recipeId: ObjectId, name: string): RecipeVariationDoc {
@@ -142,6 +142,68 @@ export async function createVariation(
 		return null;
 	}
 	return updated.variations.length;
+}
+
+export async function saveKitchenVariation(
+	userId: string,
+	recipeId: ObjectId,
+	sourceId: ObjectId,
+	draftId: ObjectId,
+	name: string,
+	draft: KitchenRecipeChanges
+): Promise<{ number: number } | 'missing' | 'unavailable'> {
+	const recipe = await findOwnedRecipe(userId, recipeId);
+	if (!recipe) return 'missing';
+
+	const existingIndex = recipe.variations.findIndex((ref) => ref?._id.equals(draftId));
+	if (existingIndex >= 0) return { number: existingIndex + 1 };
+	if (!recipe.variations.some((ref) => ref?._id.equals(sourceId))) return 'missing';
+
+	const { variations, recipes } = await getCollections();
+	const source = await variations.findOne({ _id: sourceId, recipeId });
+	if (!source) return 'missing';
+
+	const catalog = await findExactIngredients([
+		...new Set(draft.ingredients.map(({ name }) => name))
+	]);
+	const ingredients: VariationIngredient[] = [];
+	for (const line of draft.ingredients) {
+		const ingredient = catalog.get(line.name.toLowerCase());
+		if (!ingredient) return 'unavailable';
+		ingredients.push({
+			ingredientId: ingredient._id,
+			unit: line.unit,
+			...(line.quantity > 0 && { quantity: line.quantity })
+		});
+	}
+
+	const doc: RecipeVariationDoc = {
+		...newVariationDoc(recipeId, name),
+		_id: draftId,
+		ingredients,
+		prep: nonBlank(draft.preparation),
+		steps: nonBlank(draft.procedure),
+		notes: draft.notes,
+		...(source.pictureKey && { pictureKey: source.pictureKey })
+	};
+	const { _id, ...fields } = doc;
+	await variations.updateOne({ _id, recipeId }, { $setOnInsert: fields }, { upsert: true });
+	const saved = await variations.findOne({ _id, recipeId }, { projection: { name: 1 } });
+	if (!saved) return 'missing';
+
+	const owner = { _id: recipeId, authorId: recipe.authorId };
+	const updated = await recipes.findOneAndUpdate(
+		{ ...owner, 'variations._id': { $ne: draftId } },
+		{ $push: { variations: { _id: draftId, name: saved.name } }, $set: { updatedAt: new Date() } },
+		{ returnDocument: 'after', projection: { variations: 1 } }
+	);
+	const parent = updated ?? (await recipes.findOne(owner, { projection: { variations: 1 } }));
+	if (!parent) {
+		await variations.deleteOne({ _id, recipeId });
+		return 'missing';
+	}
+	const index = parent.variations.findIndex((ref) => ref?._id.equals(draftId));
+	return index === -1 ? 'missing' : { number: index + 1 };
 }
 
 function nonBlank(items: string[]): string[] {

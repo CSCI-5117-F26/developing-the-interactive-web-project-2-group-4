@@ -12,12 +12,13 @@
 		kind: 'recipe' | 'variation';
 		user: { name: string; image: string | null };
 		items: { id: string; title: string; href: string }[];
-		onrename: (id: string, title: string) => Promise<void>;
-		ondelete: (id: string) => Promise<void>;
-		footer: Snippet;
+		onrename?: (id: string, title: string) => Promise<void>;
+		ondelete?: (id: string) => Promise<void>;
+		footer?: Snippet;
+		actions?: Snippet<[id: string, title: string]>;
 	}
 
-	let { headingText, kind, user, items, onrename, ondelete, footer }: Props = $props();
+	let { headingText, kind, user, items, onrename, ondelete, footer, actions }: Props = $props();
 	let renamedTitles = $state<Record<string, string>>({});
 	let editingId = $state<string | null>(null);
 	let title = $state('');
@@ -41,7 +42,7 @@
 	}
 
 	async function removeEntry() {
-		if (!deleteTarget || deleting) return;
+		if (!ondelete || !deleteTarget || deleting) return;
 		const { id } = deleteTarget;
 		deleting = true;
 		deleteError = '';
@@ -78,7 +79,7 @@
 	async function renameEntry(event?: SubmitEvent) {
 		event?.preventDefault();
 		const id = editingId;
-		if (!id || saving) return;
+		if (!onrename || !id || saving) return;
 
 		const newTitle = title.trim();
 		if (!newTitle) {
@@ -151,23 +152,28 @@
 							{:else}
 								<div class="row">
 									<a href={item.href}>{currentTitle}</a>
-									<EditToggle
-										editing={false}
-										ontoggle={() => void startEditing(item.id, currentTitle)}
-										subject="title of {currentTitle}"
-										size="sm"
-										disabled={editingId !== null}
-									/>
-									<button
-										type="button"
-										class="trash"
-										aria-label="Delete {currentTitle}"
-										title="Delete {currentTitle}"
-										disabled={editingId !== null}
-										onclick={() => confirmDelete(item.id, currentTitle)}
-									>
-										<Icon name="trash" />
-									</button>
+									{#if onrename}
+										<EditToggle
+											editing={false}
+											ontoggle={() => void startEditing(item.id, currentTitle)}
+											subject="title of {currentTitle}"
+											size="sm"
+											disabled={editingId !== null}
+										/>
+									{/if}
+									{#if ondelete}
+										<button
+											type="button"
+											class="trash"
+											aria-label="Delete {currentTitle}"
+											title="Delete {currentTitle}"
+											disabled={editingId !== null}
+											onclick={() => confirmDelete(item.id, currentTitle)}
+										>
+											<Icon name="trash" />
+										</button>
+									{/if}
+									{@render actions?.(item.id, currentTitle)}
 								</div>
 							{/if}
 						</li>
@@ -177,9 +183,9 @@
 				<p class="empty">No {kind}s yet.</p>
 			{/if}
 
-			<footer>
-				{@render footer()}
-			</footer>
+			{#if footer}
+				<footer>{@render footer()}</footer>
+			{/if}
 		</main>
 	</NotebookPage>
 </div>
