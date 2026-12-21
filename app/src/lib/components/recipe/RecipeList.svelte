@@ -15,6 +15,7 @@
 			id: string;
 			title: string;
 			href: string;
+			best?: boolean;
 			publicCount?: number;
 			publicName?: string | null;
 		}[];
@@ -160,6 +161,12 @@
 									<div class="entry-title">
 										<div class="title-line">
 											<a href={item.href}>{currentTitle}</a>
+											{#if item.best}
+												<span class="best-badge">
+													<Icon name="star" size={14} />
+													Best variation
+												</span>
+											{/if}
 											{#if item.publicCount}
 												<span class="public-badge">
 													<Icon name="globe" size={14} />
@@ -328,7 +335,8 @@
 		max-width: 100%;
 	}
 
-	.public-badge {
+	.public-badge,
+	.best-badge {
 		display: inline-flex;
 		align-items: center;
 		gap: 4px;
@@ -339,6 +347,12 @@
 		color: var(--accent-strong);
 		font-size: 0.75rem;
 		font-weight: 600;
+	}
+
+	.best-badge {
+		border-color: var(--highlight-line);
+		background: var(--sticky-note);
+		color: var(--fold-ink);
 	}
 
 	.public-name {

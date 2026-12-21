@@ -90,6 +90,22 @@ export async function updateRecipe(
 	return result.matchedCount === 1;
 }
 
+export async function setBestVariation(
+	userId: string,
+	recipeId: ObjectId,
+	variationId: ObjectId
+): Promise<boolean> {
+	const authorId = authorIdOf(userId);
+	if (!authorId) return false;
+
+	const { recipes } = await getCollections();
+	const result = await recipes.updateOne(
+		{ _id: recipeId, authorId, 'variations._id': variationId },
+		{ $set: { bestVariationId: variationId } }
+	);
+	return result.matchedCount === 1;
+}
+
 export async function deleteRecipe(userId: string, recipeId: ObjectId): Promise<boolean> {
 	const authorId = authorIdOf(userId);
 	if (!authorId) return false;

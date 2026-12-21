@@ -14,9 +14,14 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		recipe.variations.flatMap((ref) => (ref ? [ref._id] : []))
 	);
 
+	const bestVariation =
+		recipe.variations.find((ref) => ref && recipe.bestVariationId?.equals(ref._id)) ??
+		recipe.variations.find((ref) => ref !== null);
+
 	return {
 		recipeId: params.recipeId,
 		title: recipe.name,
+		bestVariationId: bestVariation?._id.toHexString() ?? null,
 		variations: recipe.variations.flatMap((ref, index) =>
 			ref
 				? [

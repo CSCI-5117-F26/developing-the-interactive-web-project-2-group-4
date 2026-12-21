@@ -66,6 +66,13 @@ export async function saveRecipe(recipeId: string, patch: RecipePatch): Promise<
 	await request(`/api/recipes/${recipeId}`, { method: 'PATCH', body: JSON.stringify(patch) });
 }
 
+export async function saveBestVariation(recipeId: string, variationId: string): Promise<void> {
+	await request(`/api/recipes/${recipeId}/best-variation`, {
+		method: 'PUT',
+		body: JSON.stringify({ variationId })
+	});
+}
+
 export async function deleteRecipe(recipeId: string): Promise<void> {
 	await request(`/api/recipes/${recipeId}`, { method: 'DELETE' });
 }
@@ -74,7 +81,10 @@ export function searchIngredients(query: string, signal?: AbortSignal): Promise<
 	return request(`/api/ingredients?q=${encodeURIComponent(query)}`, { signal });
 }
 
-export function searchSuggestions(query: string, signal?: AbortSignal): Promise<SearchSuggestion[]> {
+export function searchSuggestions(
+	query: string,
+	signal?: AbortSignal
+): Promise<SearchSuggestion[]> {
 	return request(`/api/search?q=${encodeURIComponent(query)}`, { signal });
 }
 
