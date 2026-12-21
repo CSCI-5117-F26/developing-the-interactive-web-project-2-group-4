@@ -41,6 +41,7 @@ export interface VariationData extends VariationContent {
 	number: number;
 	/** Posted to the Explore page, where other users can view and like it. */
 	posted: boolean;
+	publicName: string | null;
 }
 
 export type RecipePatch = Partial<RecipeFields>;

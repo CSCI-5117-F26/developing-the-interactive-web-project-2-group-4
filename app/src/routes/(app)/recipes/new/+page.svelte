@@ -19,6 +19,7 @@
 		recipeId: '',
 		number: 1,
 		posted: false,
+		publicName: null,
 		name: '',
 		image: null,
 		notes: '',

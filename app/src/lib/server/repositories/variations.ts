@@ -72,23 +72,20 @@ export async function updateVariation(
 export async function setVariationPosted(
 	userId: string,
 	variationId: ObjectId,
-	posted: boolean
+	publicName: string | null
 ): Promise<boolean> {
 	const { variations } = await getCollections();
 	const current = await variations.findOne({ _id: variationId }, { projection: { recipeId: 1 } });
 	const recipe = current && (await findOwnedRecipe(userId, current.recipeId));
 	if (!recipe) return false;
 
-	// The collection's validator requires a non-blank publicName on every posted
-	// variation: it is the name other users see, so use the recipe's title.
-	const set: Partial<RecipeVariationDoc> = { visibility: posted };
-	if (posted) set.publicName = publicNameOf(recipe.name);
-	await variations.updateOne({ _id: variationId }, { $set: set });
-	return true;
-}
-
-export function publicNameOf(title: string): string {
-	return title.trim() || 'Untitled recipe';
+	const set: Partial<RecipeVariationDoc> = { visibility: publicName !== null };
+	if (publicName !== null) set.publicName = publicName;
+	const result = await variations.updateOne(
+		{ _id: variationId, recipeId: recipe._id },
+		{ $set: set }
+	);
+	return result.matchedCount === 1;
 }
 
 export async function deleteVariation(userId: string, variationId: ObjectId): Promise<boolean> {

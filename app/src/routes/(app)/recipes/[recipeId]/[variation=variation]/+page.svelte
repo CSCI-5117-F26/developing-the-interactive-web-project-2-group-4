@@ -9,7 +9,12 @@
 {#key data.variation.id}
 	<RecipeScreen recipe={data.recipe} variation={data.variation} user={data.user}>
 		{#snippet actions()}
-			<PostButton variationId={data.variation.id} posted={data.variation.posted} />
+			<PostButton
+				variationId={data.variation.id}
+				posted={data.variation.posted}
+				publicName={data.variation.publicName}
+				recipeTitle={data.recipe.title}
+			/>
 		{/snippet}
 	</RecipeScreen>
 {/key}

@@ -1,32 +1,75 @@
 <script lang="ts">
 	import { setPosted } from '#lib/client/api.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import { LIMITS } from '#lib/constants/recipe.ts';
 
 	interface Props {
 		variationId: string;
 		posted: boolean;
+		publicName: string | null;
+		recipeTitle: string;
 		size?: 'md' | 'sm';
 	}
 
-	let { variationId, posted: initialPosted, size = 'md' }: Props = $props();
+	let {
+		variationId,
+		posted: initialPosted,
+		publicName,
+		recipeTitle,
+		size = 'md'
+	}: Props = $props();
 
 	let posted = $derived(initialPosted);
 	let pending = $state(false);
 	let problem = $state('');
 	let announcement = $state('');
 
-	async function toggle() {
+	const dialogId = $props.id();
+	let dialog = $state<HTMLDialogElement>();
+	let nameInput = $state<HTMLInputElement>();
+	let name = $state('');
+	let lastPostedName = $state<string>();
+	let dialogProblem = $state('');
+
+	function toggle() {
 		if (pending) return;
-		const next = !posted;
+		if (posted) {
+			void updatePost(null);
+			return;
+		}
+
+		problem = '';
+		dialogProblem = '';
+		name = (lastPostedName ?? publicName ?? recipeTitle).slice(0, LIMITS.title);
+		dialog?.showModal();
+		nameInput?.focus();
+		nameInput?.select();
+	}
+
+	function submitPost(event: SubmitEvent) {
+		event.preventDefault();
+		const publicName = name.trim();
+		if (publicName) void updatePost(publicName);
+	}
+
+	async function updatePost(publicName: string | null) {
+		if (pending) return;
 		pending = true;
 		problem = '';
+		dialogProblem = '';
 		try {
-			({ posted } = await setPosted(variationId, next));
+			({ posted } = await setPosted(variationId, publicName));
+			if (publicName !== null) {
+				lastPostedName = publicName;
+				dialog?.close();
+			}
 			announcement = posted
-				? 'Posted. Other cooks can now find this recipe on Explore.'
+				? `Posted as ${publicName}. Other cooks can now find it on Explore.`
 				: 'Taken off Explore.';
 		} catch (error) {
-			problem = error instanceof Error ? error.message : 'Could not update the post.';
+			const message = error instanceof Error ? error.message : 'Could not update the post.';
+			if (publicName === null) problem = message;
+			else dialogProblem = message;
 		} finally {
 			pending = false;
 		}
@@ -55,6 +98,37 @@
 		<p class="error" role="alert">{problem}</p>
 	{/if}
 </div>
+
+<dialog
+	bind:this={dialog}
+	aria-labelledby={dialogId}
+	oncancel={(event) => {
+		if (pending) event.preventDefault();
+	}}
+>
+	<form onsubmit={submitPost}>
+		<h2 id={dialogId}>Post to Explore</h2>
+		<label>
+			Public recipe name
+			<input
+				bind:this={nameInput}
+				bind:value={name}
+				maxlength={LIMITS.title}
+				required
+				readonly={pending}
+			/>
+		</label>
+		{#if dialogProblem}<p class="dialog-error" role="alert">{dialogProblem}</p>{/if}
+		<div class="actions">
+			<button class="cancel" type="button" disabled={pending} onclick={() => dialog?.close()}>
+				Cancel
+			</button>
+			<button type="submit" disabled={pending || !name.trim()}>
+				{pending ? 'Posting…' : 'Post recipe'}
+			</button>
+		</div>
+	</form>
+</dialog>
 
 <style>
 	.post {
@@ -101,6 +175,62 @@
 	button:disabled {
 		opacity: 0.6;
 		cursor: default;
+	}
+
+	dialog {
+		width: min(410px, calc(100% - 32px));
+		padding: 22px;
+		border: 1px solid var(--border);
+		border-radius: 12px;
+		background: var(--paper);
+		color: var(--ink);
+		box-shadow: var(--shadow-card);
+	}
+
+	dialog::backdrop {
+		background: rgb(42 38 34 / 45%);
+	}
+
+	h2 {
+		margin: 0 0 16px;
+		font-family: var(--font-display);
+	}
+
+	label {
+		display: grid;
+		gap: 6px;
+		font-weight: 600;
+	}
+
+	input {
+		width: 100%;
+		padding: 8px;
+		border: 1px solid var(--border);
+		border-radius: 6px;
+		background: var(--paper-raised);
+		font-weight: 400;
+	}
+
+	.actions {
+		display: flex;
+		justify-content: flex-end;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin-top: 16px;
+	}
+
+	.cancel {
+		border: 1px solid var(--border);
+		background: var(--paper-raised);
+		color: var(--ink);
+	}
+
+	.cancel:hover:not(:disabled) {
+		background: var(--accent-soft);
+	}
+
+	.dialog-error {
+		color: var(--danger);
 	}
 
 	.error {

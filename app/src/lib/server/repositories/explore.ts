@@ -15,11 +15,16 @@ const DUPLICATE_KEY = 11000;
 export const exploreImageUrl = (id: string, version: Date | undefined) =>
 	`/api/explore/${id}/image?v=${version?.getTime() ?? 0}`;
 
+function publicTitle(publicName: string | undefined, recipeName: string): string {
+	return publicName?.trim() || recipeName.trim() || 'Untitled recipe';
+}
+
 interface FeedRow {
 	_id: ObjectId;
 	likes?: number;
 	updatedAt?: Date;
 	hasImage: boolean;
+	publicName?: string;
 	recipe: Pick<RecipeDoc, '_id' | 'authorId' | 'name' | 'cuisine' | 'course' | 'durationMinutes'>;
 }
 
@@ -52,6 +57,7 @@ async function findCards(
 					recipeId: 1,
 					likes: 1,
 					updatedAt: 1,
+					publicName: 1,
 					hasImage: {
 						$and: [{ $eq: [{ $type: '$pictureKey' }, 'string'] }, { $ne: ['$pictureKey', ''] }]
 					}
@@ -78,11 +84,11 @@ async function findCards(
 		rows.map((row) => row._id)
 	);
 
-	return rows.map(({ _id, likes: count, updatedAt, hasImage, recipe }) => {
+	return rows.map(({ _id, likes: count, updatedAt, hasImage, publicName, recipe }) => {
 		const id = _id.toHexString();
 		return {
 			id,
-			title: recipe.name,
+			title: publicTitle(publicName, recipe.name),
 			cuisine: recipe.cuisine ?? '',
 			course: isCourse(recipe.course) ? recipe.course : DEFAULT_COURSE,
 			durationMinutes: recipe.durationMinutes ?? null,
@@ -131,7 +137,7 @@ export async function getExploreRecipe(
 	if (variation.image) variation.image = exploreImageUrl(variation.id, doc.updatedAt);
 
 	return {
-		recipe: toRecipeData(recipe),
+		recipe: { ...toRecipeData(recipe), title: publicTitle(doc.publicName, recipe.name) },
 		variation,
 		likes: doc.likes ?? 0,
 		liked: like !== null,

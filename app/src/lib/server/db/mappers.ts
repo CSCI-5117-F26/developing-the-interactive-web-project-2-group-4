@@ -23,6 +23,7 @@ export function toVariationData(
 		recipeId: doc.recipeId.toHexString(),
 		number,
 		posted: doc.visibility === true,
+		publicName: doc.publicName?.trim() || null,
 		name: doc.name,
 		image: doc.pictureKey ?? null,
 		notes: doc.notes ?? '',

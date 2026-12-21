@@ -120,14 +120,26 @@ export function saveKitchenDraft(
 	});
 }
 
-export function setPosted(variationId: string, posted: boolean): Promise<{ posted: boolean }> {
-	return request(`/api/variations/${variationId}/post`, { method: posted ? 'PUT' : 'DELETE' });
+export function setPosted(
+	variationId: string,
+	publicName: string | null
+): Promise<{ posted: boolean }> {
+	return request(
+		`/api/variations/${variationId}/post`,
+		publicName === null
+			? { method: 'DELETE' }
+			: { method: 'PUT', body: JSON.stringify({ publicName }) }
+	);
 }
 
 export function setLike(variationId: string, liked: boolean): Promise<LikeState> {
 	return request(`/api/explore/${variationId}/like`, { method: liked ? 'PUT' : 'DELETE' });
 }
 
-export async function setSaved(list: SavedList, variationId: string, saved: boolean): Promise<void> {
+export async function setSaved(
+	list: SavedList,
+	variationId: string,
+	saved: boolean
+): Promise<void> {
 	await request(`/api/saved/${list}/${variationId}`, { method: saved ? 'PUT' : 'DELETE' });
 }
