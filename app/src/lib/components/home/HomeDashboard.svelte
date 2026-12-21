@@ -1,5 +1,4 @@
 <script lang="ts">
-	import Icon from '#lib/components/ui/Icon.svelte';
 	import { COOKBOOKS, FEATURED_COOKBOOK } from '#lib/constants/home.ts';
 	import AddRecipeMenu from './AddRecipeMenu.svelte';
 	import CookbookCard from './CookbookCard.svelte';
@@ -25,9 +24,6 @@
 		<section class="shelf" aria-label="Your cookbooks">
 			<CookbookCard cookbook={FEATURED_COOKBOOK} featured>
 				{#snippet actions()}
-					<a class="text-action" href={FEATURED_COOKBOOK.href}>
-						Open recipes <Icon name="arrowRight" size={18} />
-					</a>
 					<AddRecipeMenu />
 				{/snippet}
 			</CookbookCard>
