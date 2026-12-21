@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { SAVED_LISTS } from '#lib/constants/saved.ts';
 	import type { ExploreCard as Card } from '#lib/types/explore.ts';
 	import type { SavedList } from '#lib/types/saved.ts';
@@ -9,14 +10,21 @@
 		collections?: readonly SavedList[];
 		showLike?: boolean;
 		label?: string;
+		/** Extra footer buttons for each card. */
+		cardActions?: Snippet<[Card]>;
 	}
 
-	let { cards, collections = SAVED_LISTS, showLike = true, label }: Props = $props();
+	let { cards, collections = SAVED_LISTS, showLike = true, label, cardActions }: Props = $props();
 </script>
 
 <ul class="grid" aria-label={label}>
 	{#each cards as card (card.id)}
-		<li><ExploreCard {card} {collections} {showLike} /></li>
+		{#snippet actions()}
+			{@render cardActions?.(card)}
+		{/snippet}
+		<li>
+			<ExploreCard {card} {collections} {showLike} actions={cardActions ? actions : undefined} />
+		</li>
 	{/each}
 </ul>
 

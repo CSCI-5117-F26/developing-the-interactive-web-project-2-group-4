@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { SAVED_LISTS } from '#lib/constants/saved.ts';
@@ -11,9 +12,11 @@
 		card: ExploreCard;
 		collections?: readonly SavedList[];
 		showLike?: boolean;
+		/** Extra buttons for the card's footer, placed at its far end. */
+		actions?: Snippet;
 	}
 
-	let { card, collections = SAVED_LISTS, showLike = true }: Props = $props();
+	let { card, collections = SAVED_LISTS, showLike = true, actions }: Props = $props();
 
 	const tags = $derived(
 		[card.cuisine, card.course, card.durationMinutes ? `${card.durationMinutes} min` : ''].filter(
@@ -68,6 +71,9 @@
 						solid
 					/>
 				{/each}
+			{/if}
+			{#if actions}
+				<div class="actions">{@render actions()}</div>
 			{/if}
 		</footer>
 	</div>
@@ -181,5 +187,11 @@
 		gap: 10px;
 		margin-top: auto;
 		padding-top: 4px;
+	}
+
+	.actions {
+		display: flex;
+		gap: 10px;
+		margin-left: auto;
 	}
 </style>
