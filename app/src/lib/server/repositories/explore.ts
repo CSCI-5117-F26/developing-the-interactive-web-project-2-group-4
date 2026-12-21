@@ -37,6 +37,16 @@ export async function getExploreCards(userId: string, ids: ObjectId[]): Promise<
 	return ids.flatMap((id) => byId.get(id.toHexString()) ?? []);
 }
 
+export async function getExploreCardsForRecipes(
+	userId: string,
+	recipeIds: ObjectId[],
+	limit: number
+): Promise<ExploreCard[]> {
+	const me = authorIdOf(userId);
+	if (!me || recipeIds.length === 0) return [];
+	return findCards(me, { recipeId: { $in: recipeIds } }, limit);
+}
+
 async function findCards(
 	me: ObjectId,
 	filter: Filter<RecipeVariationDoc>,

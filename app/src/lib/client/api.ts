@@ -1,6 +1,7 @@
 import type { LikeState } from '#lib/types/explore.ts';
 import type { RecipeFields, RecipePatch, VariationPatch } from '#lib/types/recipe.ts';
 import type { SavedList } from '#lib/types/saved.ts';
+import type { SearchSuggestion } from '#lib/types/search.ts';
 
 export class ApiError extends Error {
 	readonly status: number;
@@ -63,6 +64,10 @@ export async function deleteRecipe(recipeId: string): Promise<void> {
 
 export function searchIngredients(query: string, signal?: AbortSignal): Promise<string[]> {
 	return request(`/api/ingredients?q=${encodeURIComponent(query)}`, { signal });
+}
+
+export function searchSuggestions(query: string, signal?: AbortSignal): Promise<SearchSuggestion[]> {
+	return request(`/api/search?q=${encodeURIComponent(query)}`, { signal });
 }
 
 export async function importRecipeFromPhoto(photo: Blob): Promise<{ url: string }> {
