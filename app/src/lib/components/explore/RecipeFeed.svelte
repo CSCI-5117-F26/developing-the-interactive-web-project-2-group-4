@@ -5,7 +5,7 @@
 	import { SAVED_LISTS } from '#lib/constants/saved.ts';
 	import type { ExploreCard as Card } from '#lib/types/explore.ts';
 	import type { SavedList } from '#lib/types/saved.ts';
-	import ExploreCard from './ExploreCard.svelte';
+	import RecipeCardGrid from './RecipeCardGrid.svelte';
 
 	interface Props {
 		user: { name: string; image: string | null };
@@ -48,11 +48,7 @@
 			</hgroup>
 
 			{#if cards.length}
-				<ul class="grid">
-					{#each cards as card (card.id)}
-						<li><ExploreCard {card} {collections} {showLike} /></li>
-					{/each}
-				</ul>
+				<RecipeCardGrid {cards} {collections} {showLike} />
 			{:else}
 				<div class="empty">
 					{@render empty()}
@@ -117,23 +113,6 @@
 		margin: 0;
 		color: var(--muted);
 		font-size: clamp(1rem, 2vw, 1.125rem);
-	}
-
-	.grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
-		gap: clamp(20px, 2.5vw, 32px);
-		margin: 0;
-		padding: 4px 0 0;
-		list-style: none;
-	}
-
-	li {
-		display: flex;
-	}
-
-	li > :global(.card) {
-		flex: 1;
 	}
 
 	.empty {

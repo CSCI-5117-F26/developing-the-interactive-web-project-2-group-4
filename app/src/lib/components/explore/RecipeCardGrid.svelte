@@ -1,0 +1,40 @@
+<script lang="ts">
+	import { SAVED_LISTS } from '#lib/constants/saved.ts';
+	import type { ExploreCard as Card } from '#lib/types/explore.ts';
+	import type { SavedList } from '#lib/types/saved.ts';
+	import ExploreCard from './ExploreCard.svelte';
+
+	interface Props {
+		cards: Card[];
+		collections?: readonly SavedList[];
+		showLike?: boolean;
+		label?: string;
+	}
+
+	let { cards, collections = SAVED_LISTS, showLike = true, label }: Props = $props();
+</script>
+
+<ul class="grid" aria-label={label}>
+	{#each cards as card (card.id)}
+		<li><ExploreCard {card} {collections} {showLike} /></li>
+	{/each}
+</ul>
+
+<style>
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+		gap: clamp(20px, 2.5vw, 32px);
+		margin: 0;
+		padding: 4px 0 0;
+		list-style: none;
+	}
+
+	li {
+		display: flex;
+	}
+
+	li > :global(.card) {
+		flex: 1;
+	}
+</style>
