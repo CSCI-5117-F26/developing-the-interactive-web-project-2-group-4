@@ -60,7 +60,6 @@
 	<section class="card" aria-labelledby="onboarding-title">
 		<p class="brand">Yes, Chef!</p>
 		<h1 id="onboarding-title">Tell us about yourself</h1>
-		<p class="lede">Fill in your details to finish setting up your account.</p>
 
 		<form onsubmit={submit}>
 			<ProfilePicture src={data.profile.profilePicture} inline />

@@ -11,7 +11,6 @@
 	user={data.user}
 	eyebrow="Explore"
 	heading="SpoonFeed"
-	lede="Recipes posted by the community, most loved first."
 	cards={data.cards}
 >
 	{#snippet empty()}
