@@ -22,7 +22,6 @@
 
 	let posted = $derived(initialPosted);
 	let pending = $state(false);
-	let problem = $state('');
 
 	const dialogId = $props.id();
 	let dialog = $state<HTMLDialogElement>();
@@ -31,14 +30,19 @@
 	let lastPostedName = $state<string>();
 	let dialogProblem = $state('');
 
+	const confirmId = `${dialogId}-confirm`;
+	let confirmDialog = $state<HTMLDialogElement>();
+	let confirmProblem = $state('');
+	const shownName = $derived(lastPostedName ?? publicName ?? recipeTitle);
+
 	function toggle() {
 		if (pending) return;
 		if (posted) {
-			void updatePost(null);
+			confirmProblem = '';
+			confirmDialog?.showModal();
 			return;
 		}
 
-		problem = '';
 		dialogProblem = '';
 		name = (lastPostedName ?? publicName ?? recipeTitle).slice(0, LIMITS.title);
 		dialog?.showModal();
@@ -55,18 +59,20 @@
 	async function updatePost(publicName: string | null) {
 		if (pending) return;
 		pending = true;
-		problem = '';
 		dialogProblem = '';
+		confirmProblem = '';
 		try {
 			({ posted } = await setPosted(variationId, publicName));
 			if (publicName !== null) {
 				lastPostedName = publicName;
 				dialog?.close();
+			} else {
+				confirmDialog?.close();
 			}
 			toasts.show(posted ? 'posted' : 'unposted');
 		} catch (error) {
 			const message = error instanceof Error ? error.message : 'Could not update the post.';
-			if (publicName === null) problem = message;
+			if (publicName === null) confirmProblem = message;
 			else dialogProblem = message;
 		} finally {
 			pending = false;
@@ -91,10 +97,31 @@
 			{posted ? 'Unpublish' : 'Publish'}
 		{/if}
 	</button>
-	{#if problem}
-		<p class="error" role="alert">{problem}</p>
-	{/if}
 </div>
+
+<dialog
+	bind:this={confirmDialog}
+	aria-labelledby={confirmId}
+	aria-describedby="{confirmId}-description"
+	oncancel={(event) => {
+		if (pending) event.preventDefault();
+	}}
+>
+	<h2 id={confirmId}>Unpublish recipe?</h2>
+	<p id="{confirmId}-description" class="confirm-text">
+		“{shownName}” will come off SpoonFeed. It stays in your recipes, and you can publish it again
+		any time.
+	</p>
+	{#if confirmProblem}<p class="dialog-error" role="alert">{confirmProblem}</p>{/if}
+	<div class="actions">
+		<button class="cancel" type="button" disabled={pending} onclick={() => confirmDialog?.close()}>
+			Cancel
+		</button>
+		<button class="danger" type="button" disabled={pending} onclick={() => updatePost(null)}>
+			{pending ? 'Unpublishing…' : 'Unpublish'}
+		</button>
+	</div>
+</dialog>
 
 <dialog
 	bind:this={dialog}
@@ -230,20 +257,19 @@
 		color: var(--danger);
 	}
 
-	.error {
-		position: absolute;
-		top: calc(100% + 4px);
-		right: 0;
-		z-index: 2;
-		width: max-content;
-		max-width: 220px;
+	.confirm-text {
 		margin: 0;
-		padding: 4px 8px;
-		border-radius: 6px;
-		background: var(--paper-raised);
-		color: var(--danger);
-		font-size: 13px;
-		box-shadow: var(--shadow-card);
+		color: var(--ink-soft);
+		line-height: 1.5;
+		overflow-wrap: anywhere;
+	}
+
+	.danger {
+		background: var(--danger);
+	}
+
+	.danger:hover:not(:disabled) {
+		background: #7f1d14;
 	}
 
 	@media (max-width: 899px) {
