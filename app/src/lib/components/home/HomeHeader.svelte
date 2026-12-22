@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import { authClient } from '#lib/auth-client.js';
+	import { toasts } from '#lib/client/toast.svelte.ts';
 	import ProfileButton from '#lib/components/layout/ProfileButton.svelte';
 
 	interface Props {
@@ -23,6 +24,7 @@
 				return;
 			}
 
+			toasts.show('signedOut');
 			await invalidateAll();
 		} catch {
 			signOutError = 'Could not sign out. Please try again.';

@@ -2,8 +2,10 @@
 	import { goto } from '$app/navigation';
 	import { importRecipeFromPhoto } from '#lib/client/api.ts';
 	import { resizeImage } from '#lib/client/resizeImage.ts';
+	import { toasts } from '#lib/client/toast.svelte.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { ADD_RECIPE_OPTIONS } from '#lib/constants/home.ts';
+	import { LOADING_TEXT } from '#lib/constants/toasts.ts';
 	import LoadingScreen from '#lib/components/ui/LoadingScreen.svelte';
 
 	interface Props {
@@ -15,7 +17,6 @@
 	let open = $state(false);
 	let root = $state<HTMLDivElement>();
 	let importing = $state(false);
-	let importError = $state('');
 
 	function handleWindowClick(event: MouseEvent) {
 		if (open && root && !root.contains(event.target as Node)) open = false;
@@ -32,12 +33,12 @@
 
 		open = false;
 		importing = true;
-		importError = '';
 		try {
 			const { url } = await importRecipeFromPhoto(await resizeImage(file));
+			toasts.show('photoDone');
 			await goto(url);
-		} catch (err) {
-			importError = err instanceof Error ? err.message : String(err);
+		} catch {
+			toasts.show('photoFailed');
 		} finally {
 			importing = false;
 		}
@@ -47,7 +48,7 @@
 <svelte:window onclick={handleWindowClick} onkeydown={handleKeydown} />
 {#if importing}
 	<LoadingScreen
-		title="Importing your recipe"
+		title={LOADING_TEXT.photo}
 		message="We're reading your photo, saving the recipe, and opening it for you."
 	/>
 {/if}
@@ -89,10 +90,6 @@
 				</li>
 			{/each}
 		</ul>
-	{/if}
-
-	{#if importError}
-		<p class="import-error" role="alert">{importError}</p>
 	{/if}
 </div>
 
@@ -150,11 +147,5 @@
 	.option-icon {
 		display: inline-flex;
 		color: var(--accent-strong);
-	}
-
-	.import-error {
-		margin: 8px 0 0;
-		color: var(--import-error-color, #fff);
-		font-size: 14px;
 	}
 </style>

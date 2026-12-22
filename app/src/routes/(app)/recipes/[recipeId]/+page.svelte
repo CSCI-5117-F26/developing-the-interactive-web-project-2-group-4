@@ -6,6 +6,7 @@
 		saveBestVariation,
 		saveVariation
 	} from '#lib/client/api.ts';
+	import { toasts } from '#lib/client/toast.svelte.ts';
 	import RecipeList from '#lib/components/recipe/RecipeList.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import type { PageProps } from './$types';
@@ -43,6 +44,7 @@
 		addError = '';
 		try {
 			const { url } = await createVariation(data.recipeId);
+			toasts.show('variationAdded');
 			await goto(url);
 		} catch (error) {
 			addError = error instanceof Error ? error.message : 'Could not add a variation.';

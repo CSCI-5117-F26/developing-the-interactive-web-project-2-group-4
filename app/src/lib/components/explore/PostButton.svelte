@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { setPosted } from '#lib/client/api.ts';
+	import { toasts } from '#lib/client/toast.svelte.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { LIMITS } from '#lib/constants/recipe.ts';
 
@@ -22,7 +23,6 @@
 	let posted = $derived(initialPosted);
 	let pending = $state(false);
 	let problem = $state('');
-	let announcement = $state('');
 
 	const dialogId = $props.id();
 	let dialog = $state<HTMLDialogElement>();
@@ -63,9 +63,7 @@
 				lastPostedName = publicName;
 				dialog?.close();
 			}
-			announcement = posted
-				? `Posted as ${publicName}. Other cooks can now find it on Explore.`
-				: 'Taken off Explore.';
+			toasts.show(posted ? 'posted' : 'unposted');
 		} catch (error) {
 			const message = error instanceof Error ? error.message : 'Could not update the post.';
 			if (publicName === null) problem = message;
@@ -93,7 +91,6 @@
 			{posted ? 'Unpost' : 'Post'}
 		{/if}
 	</button>
-	<span class="visually-hidden" role="status">{announcement}</span>
 	{#if problem}
 		<p class="error" role="alert">{problem}</p>
 	{/if}
@@ -248,6 +245,7 @@
 		font-size: 13px;
 		box-shadow: var(--shadow-card);
 	}
+
 	@media (max-width: 899px) {
 		.md button {
 			height: 38px;

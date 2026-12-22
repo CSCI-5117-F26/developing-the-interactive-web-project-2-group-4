@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { setLike } from '#lib/client/api.ts';
+	import { toasts } from '#lib/client/toast.svelte.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import type { LikeState } from '#lib/types/explore.ts';
 
@@ -8,10 +9,8 @@
 		title: string;
 		liked: boolean;
 		likes: number;
-		/** The viewer posted this recipe: show the count but do not allow liking. */
 		own?: boolean;
 		size?: 'md' | 'sm';
-		/** Filled when liked, outlined when not; the look used on Explore cards. */
 		solid?: boolean;
 		onchange?: (state: LikeState) => void;
 	}
@@ -39,7 +38,6 @@
 		const before = { liked, likes };
 		const next = !liked;
 
-		// Optimistic: show the change at once, then settle on the server's count.
 		liked = next;
 		likes = Math.max(0, likes + (next ? 1 : -1));
 		pending = true;
@@ -48,6 +46,7 @@
 			const state = await setLike(variationId, next);
 			liked = state.liked;
 			likes = state.likes;
+			if (state.liked) toasts.show('liked');
 			onchange?.(state);
 		} catch (error) {
 			({ liked, likes } = before);
@@ -137,7 +136,6 @@
 		fill: currentColor;
 	}
 
-	/* Solid look used on the Explore cards: filled when on, outlined when off. */
 	.solid button.button {
 		border-color: var(--border);
 		background: #fff;
@@ -180,6 +178,7 @@
 		font-size: 13px;
 		box-shadow: var(--shadow-card);
 	}
+
 	@media (max-width: 899px) {
 		.md .button {
 			height: 38px;

@@ -2,6 +2,12 @@ import { createContext } from 'svelte';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import type { SavedIds, SavedList } from '#lib/types/saved.ts';
 import { setSaved } from './api.ts';
+import { type ToastKey, toasts } from './toast.svelte.ts';
+
+const SAVED_TOASTS: Record<SavedList, { added: ToastKey; removed: ToastKey }> = {
+	favorites: { added: 'starred', removed: 'unstarred' },
+	tryLater: { added: 'tryLaterAdded', removed: 'tryLaterRemoved' }
+};
 
 const keyOf = (list: SavedList, variationId: string) => `${list}:${variationId}`;
 
@@ -42,6 +48,7 @@ export class SavedRecipes {
 		this.#errors.delete(key);
 		try {
 			await setSaved(list, variationId, save);
+			toasts.show(save ? SAVED_TOASTS[list].added : SAVED_TOASTS[list].removed);
 		} catch (error) {
 			apply(!save);
 			this.#errors.set(

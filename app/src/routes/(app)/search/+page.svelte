@@ -40,7 +40,7 @@
 	{#snippet empty()}
 		{#if data.query}
 			<Icon name="compass" size={40} strokeWidth={1.5} />
-			<p>No SpoonFeed recipes match “{data.query}”.</p>
+			<p>Nothing cooking for “{data.query}” yet.</p>
 			<p class="hint">Try a shorter word or a cuisine, like “Thai”.</p>
 		{:else}
 			<Icon name="search" size={40} strokeWidth={1.5} />
