@@ -5,8 +5,8 @@ CSCI 5117, Fall 2026, [assignment description](https://canvas.umn.edu/courses/57
 ## App Info:
 
 * Team Name: Brain Underflow
-* App Name: TODO
-* App Link: <https://TODO.com/>
+* App Name: Yes,Chef!
+* App Link: <https://developing-the-interactive-web-proj-omega.vercel.app/home>
 
 ### Students
 
