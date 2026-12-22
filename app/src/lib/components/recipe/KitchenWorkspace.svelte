@@ -5,15 +5,17 @@
 	import { adjustKitchenRecipe, findKitchenSwaps, saveKitchenDraft } from '#lib/client/api.ts';
 	import AppHeader from '#lib/components/layout/AppHeader.svelte';
 	import NotebookPage from '#lib/components/notebook/NotebookPage.svelte';
+	import EditToggle from '#lib/components/ui/EditToggle.svelte';
+	import IngredientNameInput from './IngredientNameInput.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
-	import { LIMITS } from '#lib/constants/recipe.ts';
+	import { LIMITS, UNITS } from '#lib/constants/recipe.ts';
 	import type {
 		IngredientLine,
 		KitchenRecipeChanges,
 		RecipeData,
 		VariationData
 	} from '#lib/types/recipe.ts';
-	import { formatQuantity } from '#lib/utils/quantity.ts';
+	import { formatQuantity, parseQuantity } from '#lib/utils/quantity.ts';
 	import { escapeRegExp } from '#lib/utils/text.ts';
 
 	interface Props {
@@ -30,6 +32,10 @@
 	const nutrients = ['Protein', 'Carbs', 'Fat', 'Cholesterol'] as const;
 	const multipliers = [0.2, 0.25, 0.33, 0.5, 0.67, 1, 1.5, 2, 3, 4, 5];
 	const neutral = multipliers.indexOf(1);
+	const editableQuantity = new Intl.NumberFormat('en-US', {
+		useGrouping: false,
+		maximumSignificantDigits: 21
+	});
 	let instructions = $state('');
 	let taste = $state({
 		Spice: neutral,
@@ -50,6 +56,17 @@
 	let swapError = $state('');
 	let swapStatus = $state('');
 	let adjustedRecipe = $state<KitchenRecipeChanges>();
+	let changeSummary = $state('');
+	const stepGroups = [
+		{ key: 'preparation', title: 'Preparation' },
+		{ key: 'procedure', title: 'Steps' }
+	] as const;
+	let edits = $state<{
+		ingredients: (Omit<Swap, 'quantity'> & { id: string; amount: string })[];
+		preparation: string[];
+		procedure: string[];
+	}>();
+	let editError = $state('');
 	let changesHeading = $state<HTMLHeadingElement>();
 	let ingredientsHeading = $state<HTMLHeadingElement>();
 	const baseDraft = $derived(
@@ -131,8 +148,70 @@
 	const busy = $derived(saving || generating || swapLoading);
 	const hasChanges = $derived(Boolean(adjustedRecipe) || Object.keys(substitutions).length > 0);
 
+	function toggleEditing() {
+		if (busy) return;
+		if (edits) {
+			commitEdits();
+			return;
+		}
+		editError = '';
+		edits = {
+			ingredients: workingDraft.ingredients.map(({ name, quantity, unit }) => ({
+				id: crypto.randomUUID(),
+				name,
+				amount: quantity ? editableQuantity.format(quantity) : '',
+				unit
+			})),
+			preparation: [...workingDraft.preparation],
+			procedure: [...workingDraft.procedure]
+		};
+	}
+
+	function commitEdits() {
+		if (!edits) return true;
+
+		const ingredients: Swap[] = [];
+		for (const line of edits.ingredients) {
+			const name = line.name.trim();
+			const quantity = parseQuantity(line.amount);
+			if (quantity === null || quantity > LIMITS.quantity || (!name && quantity > 0)) {
+				editError = 'Give each measured ingredient a name and enter a valid quantity.';
+				return false;
+			}
+			if (name) ingredients.push({ name, quantity, unit: line.unit });
+		}
+		const current = $state.snapshot(workingDraft);
+		const next = {
+			...current,
+			ingredients,
+			preparation: edits.preparation.map((step) => step.trim()).filter(Boolean),
+			procedure: edits.procedure.map((step) => step.trim()).filter(Boolean)
+		};
+
+		if (JSON.stringify(current) !== JSON.stringify(next)) {
+			const currentNames = new Set(current.ingredients.map(({ name }) => name.toLowerCase()));
+			const nextNames = new Set(ingredients.map(({ name }) => name.toLowerCase()));
+			keptSwaps = [
+				...new Set([
+					...keptSwaps,
+					...Object.values(substitutions).map(({ name }) => name),
+					...ingredients
+						.filter(({ name }) => !currentNames.has(name.toLowerCase()))
+						.map(({ name }) => name)
+				])
+			].filter((name) => nextNames.has(name.toLowerCase()));
+			adjustedRecipe = next;
+			substitutions = {};
+			saveId = undefined;
+			changeSummary = '';
+		}
+		edits = undefined;
+		editError = '';
+		return true;
+	}
+
 	function openSave() {
-		if (busy || !hasChanges) return;
+		if (busy || !commitEdits() || !hasChanges) return;
 		variationName ||= `${variation.name.slice(0, LIMITS.shortText - 10)} (Kitchen)`;
 		saveError = '';
 		saveDialog?.showModal();
@@ -204,7 +283,7 @@
 
 	async function modifyRecipe(event: SubmitEvent) {
 		event.preventDefault();
-		if (busy) return;
+		if (busy || !commitEdits()) return;
 		generating = true;
 		const currentNames = new Set(workingDraft.ingredients.map(({ name }) => name.toLowerCase()));
 		const keepIngredients = [
@@ -224,6 +303,7 @@
 					.map(([label, index]) => `${label} ${multipliers[index]}×`),
 				instructions: instructions.trim()
 			});
+			changeSummary = adjustedRecipe.notes;
 			keptSwaps = keepIngredients;
 			substitutions = {};
 			saveId = undefined;
@@ -273,82 +353,188 @@
 							</ul>
 						</div>
 					</div>
-					{#if adjustedRecipe?.notes}
+					<div class="editor-actions">
+						{#if edits}
+							<button
+								class="chip"
+								type="button"
+								onclick={() => {
+									edits = undefined;
+									editError = '';
+								}}
+							>
+								Cancel edits
+							</button>
+						{/if}
+						<EditToggle
+							editing={Boolean(edits)}
+							ontoggle={toggleEditing}
+							subject="Kitchen draft"
+							size="sm"
+							disabled={busy}
+						/>
+					</div>
+					{#if editError}<p class="error" role="alert">{editError}</p>{/if}
+					{#if changeSummary}
 						<section class="change-summary">
 							<h2 bind:this={changesHeading} tabindex="-1">What changed</h2>
-							<p>{adjustedRecipe.notes}</p>
+							<p>{changeSummary}</p>
 						</section>
 					{/if}
 
-					<section>
-						<h2 bind:this={ingredientsHeading} tabindex="-1">Ingredients</h2>
-						{#if ingredientRows.length}
-							<ol>
-								{#each ingredientRows as { index, displayed, changed } (index)}
-									{@const loading = swapLoading && swapIndex === index}
-									<li class:changed>
-										<div class="ingredient">
-											<span class="ingredient-info">
-												<span>{displayed.name}</span>
-												{#if displayed.quantity}
-													<span class="amount">
-														{displayAmount(displayed.quantity, displayed.unit)}
-													</span>
+					{#if edits}
+						<section data-editing="true">
+							<h2>Ingredients</h2>
+							<p class="hint catalog-hint">Use ingredient names from the catalog suggestions.</p>
+							{#each edits.ingredients as line, index (line.id)}
+								<div class="ingredient-edit">
+									<IngredientNameInput
+										value={line.name}
+										label={`Ingredient ${index + 1}`}
+										readonly={busy}
+										onchange={(name) => (line.name = name)}
+									/>
+									<input
+										class="field amount-input"
+										aria-label="Quantity for ingredient {index + 1}"
+										inputmode="decimal"
+										placeholder="Qty"
+										bind:value={line.amount}
+									/>
+									<select
+										class="field unit-input"
+										aria-label="Unit for ingredient {index + 1}"
+										bind:value={line.unit}
+									>
+										{#each UNITS as unit (unit)}<option value={unit}>{unit}</option>{/each}
+									</select>
+									<button
+										class="chip"
+										type="button"
+										aria-label="Remove ingredient {index + 1}"
+										onclick={() => edits?.ingredients.splice(index, 1)}
+									>
+										<Icon name="trash" size={16} />
+									</button>
+								</div>
+							{/each}
+							<button
+								class="text-action add-line"
+								type="button"
+								disabled={edits.ingredients.length >= LIMITS.ingredients}
+								onclick={() =>
+									edits?.ingredients.push({
+										id: crypto.randomUUID(),
+										name: '',
+										amount: '',
+										unit: 'pcs'
+									})}
+							>
+								<Icon name="plus" size={16} /> Add ingredient
+							</button>
+						</section>
+						{#each stepGroups as group (group.key)}
+							<section data-editing="true">
+								<h2>{group.title}</h2>
+								{#each edits[group.key] as _, index}
+									<div class="step-edit">
+										<textarea
+											class="field"
+											rows="2"
+											maxlength={LIMITS.step}
+											aria-label="{group.title} step {index + 1}"
+											bind:value={edits[group.key][index]}></textarea>
+										<button
+											class="chip"
+											type="button"
+											aria-label="Remove {group.title.toLowerCase()} step {index + 1}"
+											onclick={() => edits?.[group.key].splice(index, 1)}
+										>
+											<Icon name="trash" size={16} />
+										</button>
+									</div>
+								{/each}
+								<button
+									class="text-action add-line"
+									type="button"
+									disabled={edits[group.key].length >= LIMITS.steps}
+									onclick={() => edits?.[group.key].push('')}
+								>
+									<Icon name="plus" size={16} /> Add step
+								</button>
+							</section>
+						{/each}
+					{:else}
+						<section>
+							<h2 bind:this={ingredientsHeading} tabindex="-1">Ingredients</h2>
+							{#if ingredientRows.length}
+								<ol>
+									{#each ingredientRows as { index, displayed, changed } (index)}
+										{@const loading = swapLoading && swapIndex === index}
+										<li class:changed>
+											<div class="ingredient">
+												<span class="ingredient-info">
+													<span>{displayed.name}</span>
+													{#if displayed.quantity}
+														<span class="amount">
+															{displayAmount(displayed.quantity, displayed.unit)}
+														</span>
+													{/if}
+												</span>
+												{#if substitutions[index]}
+													<button
+														type="button"
+														class="chip"
+														disabled={busy}
+														aria-label="Undo swap for {displayed.name}"
+														onclick={() => {
+															delete substitutions[index];
+															saveId = undefined;
+															swapStatus = `Restored ${baseDraft.ingredients[index].name}.`;
+														}}
+													>
+														Undo
+													</button>
 												{/if}
-											</span>
-											{#if substitutions[index]}
 												<button
 													type="button"
 													class="chip"
+													aria-label={loading
+														? `Finding swaps for ${displayed.name}`
+														: `Find a swap for ${displayed.name}`}
+													aria-busy={loading}
 													disabled={busy}
-													aria-label="Undo swap for {displayed.name}"
-													onclick={() => {
-														delete substitutions[index];
-														saveId = undefined;
-														swapStatus = `Restored ${baseDraft.ingredients[index].name}.`;
-													}}
+													onclick={() => loadSwaps(index)}
 												>
-													Undo
+													{#if loading}<span class="spinner" aria-hidden="true"></span>{/if}
+													{loading ? 'Finding swaps…' : 'Find a swap'}
 												</button>
-											{/if}
-											<button
-												type="button"
-												class="chip"
-												aria-label={loading
-													? `Finding swaps for ${displayed.name}`
-													: `Find a swap for ${displayed.name}`}
-												aria-busy={loading}
-												disabled={busy}
-												onclick={() => loadSwaps(index)}
-											>
-												{#if loading}<span class="spinner" aria-hidden="true"></span>{/if}
-												{loading ? 'Finding swaps…' : 'Find a swap'}
-											</button>
-										</div>
-									</li>
-								{/each}
-							</ol>
-						{:else}
-							<p class="empty">No ingredients yet.</p>
-						{/if}
-						<p class="visually-hidden" role="status">{swapStatus}</p>
-						{#if swapError}<p class="error" role="alert">{swapError}</p>{/if}
-					</section>
-
-					{#each cookingSections as section (section.title)}
-						<section>
-							<h2>{section.title}</h2>
-							{#if section.steps.length}
-								<ol>
-									{#each section.steps as step}
-										<li class:changed={step.changed}>{step.text}</li>
+											</div>
+										</li>
 									{/each}
 								</ol>
 							{:else}
-								<p class="empty">No {section.title.toLowerCase()} listed.</p>
+								<p class="empty">No ingredients yet.</p>
 							{/if}
+							<p class="visually-hidden" role="status">{swapStatus}</p>
+							{#if swapError}<p class="error" role="alert">{swapError}</p>{/if}
 						</section>
-					{/each}
+
+						{#each cookingSections as section (section.title)}
+							<section>
+								<h2>{section.title}</h2>
+								{#if section.steps.length}
+									<ol>
+										{#each section.steps as step}
+											<li class:changed={step.changed}>{step.text}</li>
+										{/each}
+									</ol>
+								{:else}
+									<p class="empty">No {section.title.toLowerCase()} listed.</p>
+								{/if}
+							</section>
+						{/each}
+					{/if}
 				</article>
 
 				<aside class="taste" aria-labelledby="taste-heading">
@@ -460,7 +646,7 @@
 					<button
 						type="button"
 						class="chip save-button"
-						disabled={busy || !hasChanges}
+						disabled={busy || (!hasChanges && !edits)}
 						onclick={openSave}
 					>
 						Save as new variation
@@ -1022,6 +1208,47 @@
 	.hint {
 		margin-top: 6px;
 		font-size: 0.875rem;
+	}
+
+	.editor-actions {
+		display: flex;
+		justify-content: flex-end;
+		gap: 8px;
+		margin-top: 12px;
+	}
+
+	.catalog-hint {
+		margin-bottom: 10px;
+	}
+
+	.ingredient-edit,
+	.step-edit {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+		margin-bottom: 10px;
+	}
+
+	.ingredient-edit :global(.combo) {
+		flex: 1 1 110px;
+		min-width: 0;
+	}
+
+	.amount-input,
+	.unit-input {
+		width: 3.5rem;
+		padding: 6px;
+	}
+
+	.step-edit textarea {
+		flex: 1 1 140px;
+		padding: 8px;
+		resize: vertical;
+	}
+
+	.add-line {
+		color: var(--accent-strong);
 	}
 
 	@media (max-width: 950px) {
