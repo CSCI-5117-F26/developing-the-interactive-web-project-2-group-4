@@ -108,13 +108,14 @@
 	<div class={['add', align]} bind:this={root}>
 		{#if open}
 			<ul id="add-options" class="popover">
-				{#each ADD_RECIPE_OPTIONS as option (option.href)}
-					<li>
-						{#if option.upload}
+				{#each ADD_RECIPE_OPTIONS as option (option.label)}
+					<li class:camera-option={option.capture !== undefined}>
+						{#if !option.href}
 							<label class="option">
 								<input
 									type="file"
 									accept="image/*"
+									capture={option.capture}
 									class="visually-hidden"
 									onchange={onPhotoPicked}
 								/>
@@ -252,6 +253,12 @@
 	.option-icon {
 		display: inline-flex;
 		color: var(--accent-strong);
+	}
+
+	@media (min-width: 900px) and (hover: hover) {
+		.camera-option {
+			display: none;
+		}
 	}
 
 	@media (max-width: 699px) {
