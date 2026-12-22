@@ -13,29 +13,15 @@
 		page.route.id?.startsWith('/(app)/recipes/[recipeId]') ? page.params.recipeId : undefined
 	);
 
-	// Notebook-style pages draw a red margin line down the left; the button sits centred on it.
-	const RECIPE_PAGES = [
-		'/(app)/recipes/new',
-		'/(app)/recipes/[recipeId]/[variation=variation]',
-		'/(app)/explore/[variationId]'
-	];
-	const LIST_PAGES = [
-		'/(app)/recipes',
-		'/(app)/recipes/[recipeId]',
-		'/(app)/kitchen',
-		'/(app)/explore',
-		'/(app)/favorites',
-		'/(app)/try-later',
-		'/(app)/search',
-		'/(app)/profile'
-	];
-	const align = $derived(
-		RECIPE_PAGES.includes(page.route.id ?? '')
-			? 'recipe'
-			: LIST_PAGES.includes(page.route.id ?? '')
-				? 'list'
-				: undefined
-	);
+	// The button only appears on Forklore pages: the home page (where it sits in the Forklore card),
+	// My recipes, and inside a recipe. On notebook pages it sits centred on the red margin line.
+	const PAGES: Record<string, 'home' | 'list' | 'recipe'> = {
+		'/(app)/home': 'home',
+		'/(app)/recipes': 'list',
+		'/(app)/recipes/[recipeId]': 'list',
+		'/(app)/recipes/[recipeId]/[variation=variation]': 'recipe'
+	};
+	const align = $derived(PAGES[page.route.id ?? '']);
 
 	let open = $state(false);
 	let busy = $state(false);
@@ -114,49 +100,51 @@
 	/>
 {/if}
 
-<div class={['add', align]} bind:this={root}>
-	{#if open}
-		<ul id="add-options" class="popover">
-			{#each ADD_RECIPE_OPTIONS as option (option.href)}
-				<li>
-					{#if option.upload}
-						<label class="option">
-							<input
-								type="file"
-								accept="image/*"
-								class="visually-hidden"
-								onchange={onPhotoPicked}
-							/>
-							<span class="option-icon"><Icon name={option.icon} size={18} /></span>
-							{option.label}
-						</label>
-					{:else}
-						<a href={option.href} class="option" onclick={() => (open = false)}>
-							<span class="option-icon"><Icon name={option.icon} size={18} /></span>
-							{option.label}
-						</a>
-					{/if}
-				</li>
-			{/each}
-		</ul>
-	{:else if error}
-		<p class="popover error" role="alert">{error}</p>
-	{/if}
+{#if align}
+	<div class={['add', align]} bind:this={root}>
+		{#if open}
+			<ul id="add-options" class="popover">
+				{#each ADD_RECIPE_OPTIONS as option (option.href)}
+					<li>
+						{#if option.upload}
+							<label class="option">
+								<input
+									type="file"
+									accept="image/*"
+									class="visually-hidden"
+									onchange={onPhotoPicked}
+								/>
+								<span class="option-icon"><Icon name={option.icon} size={18} /></span>
+								{option.label}
+							</label>
+						{:else}
+							<a href={option.href} class="option" onclick={() => (open = false)}>
+								<span class="option-icon"><Icon name={option.icon} size={18} /></span>
+								{option.label}
+							</a>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		{:else if error}
+			<p class="popover error" role="alert">{error}</p>
+		{/if}
 
-	<button
-		type="button"
-		class={['fab', open && 'open']}
-		title={label}
-		aria-label={label}
-		aria-expanded={recipeId ? undefined : open}
-		aria-controls={recipeId ? undefined : 'add-options'}
-		aria-busy={busy}
-		disabled={busy}
-		onclick={onClick}
-	>
-		<Icon name="plus" size={28} strokeWidth={2.25} />
-	</button>
-</div>
+		<button
+			type="button"
+			class={['fab', open && 'open']}
+			title={label}
+			aria-label={label}
+			aria-expanded={recipeId ? undefined : open}
+			aria-controls={recipeId ? undefined : 'add-options'}
+			aria-busy={busy}
+			disabled={busy}
+			onclick={onClick}
+		>
+			<Icon name="plus" size={28} strokeWidth={2.25} />
+		</button>
+	</div>
+{/if}
 
 <style>
 	.add {
@@ -267,7 +255,7 @@
 			bottom: 20px;
 		}
 
-		.add:not(.list, .recipe) {
+		.add.home {
 			--center: 48px;
 		}
 	}
