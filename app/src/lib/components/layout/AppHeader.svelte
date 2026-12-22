@@ -4,6 +4,8 @@
 	import { invalidateAll } from '$app/navigation';
 	import { authClient } from '#lib/auth-client.js';
 	import { toasts } from '#lib/client/toast.svelte.ts';
+	import Icon from '#lib/components/ui/Icon.svelte';
+
 
 	interface Props {
 		user: { name: string; image: string | null };
@@ -39,8 +41,13 @@
 
 <SearchBar />
 <div class="account">
-	<button type="button" onclick={signOut} disabled={signingOut}>
-		{signingOut ? 'Signing out…' : 'Sign out'}
+	<button type="button" onclick={signOut} disabled={signingOut} aria-label={signingOut ? 'Signing out…' : 'Sign out'}>
+		<span class="signout-text">
+			{signingOut ? 'Signing out…' : 'Sign out'}
+		</span>
+		<span class="signout-icon">
+			<Icon name="logout" size={22}/>
+		</span>
 	</button>
 	<ProfileButton name={user.name} image={user.image} />
 </div>
@@ -90,14 +97,45 @@
 		text-align: right;
 	}
 
+	.signout-icon {
+		display: none;
+	}
+
 	@media (max-width: 899px) {
 		.brand {
 			font-size: 20px;
-			flex-basis: 100%;
+			flex: 1;
+			order: 1;
+			white-space: nowrap;
 		}
 
 		.account {
-			gap: 12px;
+			display: flex;
+			align-items: center;
+			gap: 5px;
+			order: 2;
+			margin-left: auto;
+			flex-shrink: 0;
+		}
+
+		.signout-text {
+			display: none;
+		}
+
+		.signout-icon {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+		}
+
+		.account button {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			width: 30px;
+			height: 40px;
+			border-radius: 50%;
+			cursor: pointer;
 		}
 	}
 </style>

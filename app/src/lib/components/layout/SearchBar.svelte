@@ -355,6 +355,11 @@
 		.md {
 			height: 40px;
 			padding-left: 12px;
+			order: 3;
+			flex: 0 0 100%;
+			max-width: none;
+			margin-inline: 0;
+			min-width: 186px;
 		}
 
 		.md button {
@@ -363,8 +368,8 @@
 		}
 
 		.md [role='listbox'] {
-			left: -48px;
-			right: -48px;
+			left: 0;
+			right: 0;
 		}
 	}
 
