@@ -50,6 +50,10 @@ export function createRecipe(
 	});
 }
 
+export function copyExploreRecipe(variationId: string): Promise<{ id: string; url: string }> {
+	return request(`/api/explore/${variationId}/copy`, { method: 'POST', body: '{}' });
+}
+
 export function createVariation(recipeId: string): Promise<{ url: string }> {
 	return request(`/api/recipes/${recipeId}/variations`, { method: 'POST', body: '{}' });
 }

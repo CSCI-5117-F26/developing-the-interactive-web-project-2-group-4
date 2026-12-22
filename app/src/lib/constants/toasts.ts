@@ -9,6 +9,7 @@ export const TOASTS = {
 	variationDeleted: { text: 'Scraped off the plate.', tone: 'info' },
 	posted: { text: 'Order up!', tone: 'success' },
 	unposted: { text: 'Back on the back burner.', tone: 'info' },
+	copied: { text: 'In the Forklore. Apron on.', tone: 'success' },
 	liked: { text: 'Tasty pick.', tone: 'success' },
 	starred: { text: 'Added to Flavourites.', tone: 'success' },
 	unstarred: { text: 'Taken off the menu.', tone: 'info' },

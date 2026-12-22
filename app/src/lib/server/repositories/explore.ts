@@ -8,6 +8,7 @@ import type { RecipeData, VariationData } from '#lib/types/recipe.ts';
 import { isCourse } from '#lib/utils/recipe.ts';
 import { getIngredientNames } from './ingredients.ts';
 import { authorIdOf } from './ownership.ts';
+import { newVariationDoc } from './variations.ts';
 
 const FEED_LIMIT = 200;
 const DUPLICATE_KEY = 11000;
@@ -33,7 +34,6 @@ export async function listExploreCards(userId: string): Promise<ExploreCard[]> {
 	return me ? findCards(me, {}, FEED_LIMIT) : [];
 }
 
-/** The recipes this user has posted to Explore, most loved first. */
 export async function listPostedCards(userId: string): Promise<ExploreCard[]> {
 	const me = authorIdOf(userId);
 	if (!me) return [];
@@ -231,4 +231,47 @@ export async function setLike(
 		{ returnDocument: 'after', projection: { likes: 1 } }
 	);
 	return { liked: false, likes: updated?.likes ?? 0 };
+}
+
+export async function copyExploreRecipe(
+	userId: string,
+	variationId: ObjectId
+): Promise<string | null> {
+	const authorId = authorIdOf(userId);
+	if (!authorId) return null;
+
+	const { recipes, variations } = await getCollections();
+	const source = await variations.findOne({ _id: variationId, visibility: true });
+	if (!source) return null;
+	const original = await recipes.findOne({ _id: source.recipeId });
+	if (!original) return null;
+
+	const recipeId = new ObjectId();
+	const variation = newVariationDoc(recipeId, 'Original');
+	const { notes, pictureKey, prep, steps, ingredients, nutritionalValue } = source;
+	Object.assign(variation, { prep, steps, ingredients });
+	if (notes !== undefined) variation.notes = notes;
+	if (pictureKey !== undefined) variation.pictureKey = pictureKey;
+	if (nutritionalValue !== undefined) variation.nutritionalValue = nutritionalValue;
+
+	const doc: RecipeDoc = {
+		_id: recipeId,
+		authorId,
+		name: publicTitle(source.publicName, original.name),
+		description: '',
+		cuisine: original.cuisine ?? '',
+		...(original.durationMinutes !== undefined && { durationMinutes: original.durationMinutes }),
+		course: isCourse(original.course) ? original.course : DEFAULT_COURSE,
+		variations: [{ _id: variation._id, name: variation.name }],
+		updatedAt: new Date()
+	};
+
+	await variations.insertOne(variation);
+	try {
+		await recipes.insertOne(doc);
+	} catch (error) {
+		await variations.deleteOne({ _id: variation._id });
+		throw error;
+	}
+	return recipeId.toHexString();
 }

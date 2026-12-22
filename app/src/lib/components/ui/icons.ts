@@ -13,6 +13,7 @@ export const ICONS = {
 	clock: [circle(12, 12, 9), 'M12 7v5l3 2'],
 	close: ['M6 6l12 12', 'M18 6L6 18'],
 	plus: ['M12 5v14', 'M5 12h14'],
+	copy: ['M9 9h11v11H9z', 'M5 15V4h11'],
 	alert: [circle(12, 12, 9), 'M12 7v6', 'M12 16.5v.5'],
 	list: ['M8 6h12M8 12h12M8 18h12', circle(4, 6, 1), circle(4, 12, 1), circle(4, 18, 1)],
 	knife: ['M3 20L14 9', 'M14 9l4-4 2 2-4 4', 'M3 20h18'],
