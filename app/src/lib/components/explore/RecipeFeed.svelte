@@ -33,7 +33,7 @@
 </script>
 
 <svelte:head>
-	<title>{heading} · Recipe Tracker</title>
+	<title>{heading} · Yes, Chef!</title>
 </svelte:head>
 
 {#snippet header()}
