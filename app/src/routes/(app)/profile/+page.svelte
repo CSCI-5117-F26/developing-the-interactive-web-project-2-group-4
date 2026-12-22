@@ -122,7 +122,6 @@
 			<PageHeading
 				eyebrow="My profile"
 				heading={fullName || 'My profile'}
-				lede="Your details and the recipes you’ve shared on SpoonFeed."
 			/>
 
 			<section class="group" aria-labelledby="details-heading">
@@ -191,7 +190,6 @@
 					id="posted-heading"
 					icon="compass"
 					title="Posted on SpoonFeed"
-					caption="Recipes you’ve shared with the community"
 					count={posted.length}
 					countNoun="recipe"
 				/>
@@ -439,26 +437,6 @@
 		.details {
 			flex-direction: column;
 			align-items: stretch;
-		}
-	}
-
-	@media (min-width: 700px) and (min-height: 560px) {
-		.desk {
-			height: 100dvh;
-		}
-
-		.desk > :global(.page),
-		main,
-		.posted {
-			min-height: 0;
-		}
-
-		.posts {
-			flex: 1;
-			min-height: 0;
-			margin: -8px -16px -8px -8px;
-			padding: 8px 16px 16px 8px;
-			overflow-y: auto;
 		}
 	}
 </style>
