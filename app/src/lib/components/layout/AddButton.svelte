@@ -14,6 +14,30 @@
 		page.route.id?.startsWith('/(app)/recipes/[recipeId]') ? page.params.recipeId : undefined
 	);
 
+	// Notebook-style pages draw a red margin line down the left; the button sits centred on it.
+	const RECIPE_PAGES = [
+		'/(app)/recipes/new',
+		'/(app)/recipes/[recipeId]/[variation=variation]',
+		'/(app)/explore/[variationId]'
+	];
+	const LIST_PAGES = [
+		'/(app)/recipes',
+		'/(app)/recipes/[recipeId]',
+		'/(app)/kitchen',
+		'/(app)/explore',
+		'/(app)/favorites',
+		'/(app)/try-later',
+		'/(app)/search',
+		'/(app)/profile'
+	];
+	const align = $derived(
+		RECIPE_PAGES.includes(page.route.id ?? '')
+			? 'recipe'
+			: LIST_PAGES.includes(page.route.id ?? '')
+				? 'list'
+				: undefined
+	);
+
 	let open = $state(false);
 	let busy = $state(false);
 	let importing = $state(false);
@@ -94,7 +118,7 @@
 	/>
 {/if}
 
-<div class="add" bind:this={root}>
+<div class={['add', align]} bind:this={root}>
 	{#if open}
 		<ul id="add-options" class="popover">
 			{#each ADD_RECIPE_OPTIONS as option (option.href)}
@@ -140,10 +164,29 @@
 
 <style>
 	.add {
+		/* Horizontal centre of the button. By default it lines up with the home page's Forklore card. */
+		--center: calc(clamp(20px, 4vw, 64px) + 82px);
 		position: fixed;
 		bottom: calc(clamp(20px, 4vh, 56px) + clamp(16px, 2.5vh, 28px));
-		left: calc(clamp(20px, 4vw, 64px) + 54px);
+		left: calc(var(--center) - 28px);
 		z-index: 50;
+	}
+
+	/* Margin line of the notebook list pages: desk padding (10px) + line offset + half its 3px width. */
+	.add.list {
+		--center: calc(10px + clamp(22px, 5vw, 68px) + 1.5px);
+	}
+
+	/* Margin line of the recipe page's left leaf (RecipeDesktopLayout). */
+	.add.recipe {
+		--center: calc(clamp(10px, 1vw, 16px) + 51.5px);
+	}
+
+	/* Below 900px the recipe page switches to RecipeMobileLayout, whose line sits at 10px + 22px. */
+	@media (max-width: 899px) {
+		.add.recipe {
+			--center: 33.5px;
+		}
 	}
 
 	.fab {
@@ -226,7 +269,10 @@
 	@media (max-width: 699px) {
 		.add {
 			bottom: 20px;
-			left: 20px;
+		}
+
+		.add:not(.list, .recipe) {
+			--center: 48px;
 		}
 	}
 </style>
