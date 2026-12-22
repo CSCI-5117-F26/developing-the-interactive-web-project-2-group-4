@@ -80,15 +80,15 @@
 		class:posted
 		disabled={pending}
 		title={posted
-			? 'Take this recipe off the Explore page'
-			: 'Share this recipe on the Explore page'}
+			? 'Take this recipe off SpoonFeed'
+			: 'Share this recipe on SpoonFeed'}
 		onclick={toggle}
 	>
 		<Icon name={posted ? 'check' : 'compass'} size={size === 'sm' ? 16 : 18} strokeWidth={2.2} />
 		{#if pending}
-			{posted ? 'Unposting…' : 'Posting…'}
+			{posted ? 'Unpublishing…' : 'Publishing…'}
 		{:else}
-			{posted ? 'Unpost' : 'Post'}
+			{posted ? 'Unpublish' : 'Publish'}
 		{/if}
 	</button>
 	{#if problem}
@@ -104,7 +104,7 @@
 	}}
 >
 	<form onsubmit={submitPost}>
-		<h2 id={dialogId}>Post to Explore</h2>
+		<h2 id={dialogId}>Publish to SpoonFeed</h2>
 		<label>
 			Public recipe name
 			<input
@@ -121,7 +121,7 @@
 				Cancel
 			</button>
 			<button type="submit" disabled={pending || !name.trim()}>
-				{pending ? 'Posting…' : 'Post recipe'}
+				{pending ? 'Publishing…' : 'Publish recipe'}
 			</button>
 		</div>
 	</form>
