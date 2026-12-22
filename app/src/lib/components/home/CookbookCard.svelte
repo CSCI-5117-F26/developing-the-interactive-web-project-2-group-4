@@ -17,8 +17,8 @@
 	<span class="icon"><Icon name={cookbook.icon} size={featured ? 26 : 20} /></span>
 
 	<div class="label">
-		<p class="eyebrow">{cookbook.eyebrow}</p>
 		<h2><a class="cover" href={cookbook.href}>{cookbook.title}</a></h2>
+		<p class="eyebrow">{cookbook.eyebrow}</p>
 	</div>
 
 	{#if actions}
@@ -119,7 +119,7 @@
 	}
 
 	.eyebrow {
-		margin: 0;
+		margin: 6px 0 0;
 		color: var(--ink-soft);
 		font-size: 13px;
 		font-weight: 600;
@@ -128,7 +128,7 @@
 	}
 
 	h2 {
-		margin: 4px 0 0;
+		margin: 0;
 		font-size: 30px;
 		font-weight: 800;
 		letter-spacing: -0.02em;
