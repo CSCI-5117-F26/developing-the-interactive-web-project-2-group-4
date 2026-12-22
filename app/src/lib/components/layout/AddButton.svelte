@@ -2,15 +2,14 @@
 	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { createVariation, importRecipeFromPhoto } from '#lib/client/api.ts';
-	import { resizeImage } from '#lib/client/resizeImage.ts';
+	import { shrinkPhoto } from '#lib/client/image.ts';
+	import { IMPORT_PHOTO_MAX_SIDE } from '#lib/constants/images.ts';
 	import { toasts } from '#lib/client/toast.svelte.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import LoadingScreen from '#lib/components/ui/LoadingScreen.svelte';
 	import { ADD_RECIPE_OPTIONS } from '#lib/constants/home.ts';
 	import { LOADING_TEXT } from '#lib/constants/toasts.ts';
 
-	// Inside a recipe (its variation list or one of its variations) the button adds a variation;
-	// everywhere else it opens the menu for adding a recipe.
 	const recipeId = $derived(
 		page.route.id?.startsWith('/(app)/recipes/[recipeId]') ? page.params.recipeId : undefined
 	);
@@ -74,7 +73,7 @@
 		busy = true;
 		importing = true;
 		try {
-			const { url } = await importRecipeFromPhoto(await resizeImage(file));
+			const { url } = await importRecipeFromPhoto(await shrinkPhoto(file, IMPORT_PHOTO_MAX_SIDE));
 			toasts.show('photoDone');
 			await goto(url);
 		} catch {
@@ -141,7 +140,6 @@
 
 <style>
 	.add {
-		/* Lines up with the bottom-left of the home page's Forklore card. */
 		position: fixed;
 		bottom: calc(clamp(20px, 4vh, 56px) + clamp(16px, 2.5vh, 28px));
 		left: calc(clamp(20px, 4vw, 64px) + 54px);

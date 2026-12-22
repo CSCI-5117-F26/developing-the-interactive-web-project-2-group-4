@@ -3,8 +3,9 @@
 	import TapedPhoto from '#lib/components/notebook/TapedPhoto.svelte';
 	import EditToggle from '#lib/components/ui/EditToggle.svelte';
 	import LabeledBox from '#lib/components/ui/LabeledBox.svelte';
-	import { photoToDataUrl } from '#lib/client/image.ts';
+	import { cropPhoto } from '#lib/client/image.ts';
 	import { getRecipeEditor } from '#lib/client/recipe-editor.svelte.ts';
+	import { PHOTO_SIZES } from '#lib/constants/images.ts';
 	import { COURSES, LIMITS } from '#lib/constants/recipe.ts';
 	import type { Course } from '#lib/types/recipe.ts';
 
@@ -111,7 +112,7 @@
 		alt="Photo of {editor.recipe.title}"
 		readonly={editor.viewOnly || editor.draftSaving}
 		{size}
-		onpick={async (file: File) => editor.set('image', await photoToDataUrl(file))}
+		onpick={async (file: File) => editor.set('image', await cropPhoto(file, PHOTO_SIZES.recipe))}
 	/>
 </div>
 
@@ -120,6 +121,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 14px;
+		container-type: inline-size;
 	}
 
 	.md {
