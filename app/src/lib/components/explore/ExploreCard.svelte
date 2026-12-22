@@ -71,7 +71,6 @@
 					title={card.title}
 					liked={card.liked}
 					likes={card.likes}
-					own={card.own}
 					size="sm"
 					solid
 					onchange={(state) => {

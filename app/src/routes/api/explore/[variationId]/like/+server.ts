@@ -8,7 +8,6 @@ async function respond(locals: App.Locals, variationId: string, liked: boolean) 
 	const user = requireApiUser(locals);
 	const result = await setLike(user.id, toObjectId(variationId), liked);
 	if (result === 'not-found') error(404, 'Recipe not found');
-	if (result === 'own') error(403, 'You cannot like your own recipe.');
 	return json(result);
 }
 

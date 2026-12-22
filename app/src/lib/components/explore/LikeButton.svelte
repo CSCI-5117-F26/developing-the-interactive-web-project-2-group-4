@@ -9,7 +9,6 @@
 		title: string;
 		liked: boolean;
 		likes: number;
-		own?: boolean;
 		size?: 'md' | 'sm';
 		solid?: boolean;
 		onchange?: (state: LikeState) => void;
@@ -20,7 +19,6 @@
 		title,
 		liked: initialLiked,
 		likes: initialLikes,
-		own = false,
 		size = 'md',
 		solid = false,
 		onchange
@@ -34,7 +32,7 @@
 	const countLabel = $derived(`${likes} ${likes === 1 ? 'like' : 'likes'}`);
 
 	async function toggle() {
-		if (pending || own) return;
+		if (pending) return;
 		const before = { liked, likes };
 		const next = !liked;
 
@@ -58,27 +56,19 @@
 </script>
 
 <div class="like {size}" class:solid>
-	{#if own}
-		<span class="button own" title="Your recipe · {countLabel}">
-			<Icon name="heart" size={size === 'sm' ? 18 : 20} />
-			<span aria-hidden="true">{likes}</span>
-			<span class="visually-hidden">Your recipe has {countLabel}</span>
-		</span>
-	{:else}
-		<button
-			type="button"
-			class="button"
-			class:liked
-			aria-pressed={liked}
-			aria-busy={pending}
-			aria-label="Like {title}, {countLabel}"
-			title={liked ? 'Remove your like' : 'Like this recipe'}
-			onclick={toggle}
-		>
-			<Icon name="heart" size={size === 'sm' ? 18 : 20} />
-			<span aria-hidden="true">{likes}</span>
-		</button>
-	{/if}
+	<button
+		type="button"
+		class="button"
+		class:liked
+		aria-pressed={liked}
+		aria-busy={pending}
+		aria-label="Like {title}, {countLabel}"
+		title={liked ? 'Remove your like' : 'Like this recipe'}
+		onclick={toggle}
+	>
+		<Icon name="heart" size={size === 'sm' ? 18 : 20} />
+		<span aria-hidden="true">{likes}</span>
+	</button>
 	{#if problem}
 		<p class="error" role="alert">{problem}</p>
 	{/if}
@@ -152,15 +142,6 @@
 		border-color: var(--accent-strong);
 		background: var(--accent-strong);
 		color: #fff;
-	}
-
-	.solid .own {
-		background: #fff;
-	}
-
-	.own {
-		color: var(--muted);
-		box-shadow: none;
 	}
 
 	.error {

@@ -176,7 +176,7 @@ export async function getExploreImage(variationId: ObjectId): Promise<string | n
 	return doc?.pictureKey || null;
 }
 
-export type LikeResult = LikeState | 'not-found' | 'own';
+export type LikeResult = LikeState | 'not-found';
 
 export async function setLike(
 	userId: string,
@@ -197,10 +197,9 @@ export async function setLike(
 		if (!variation.visibility) return 'not-found';
 		const recipe = await recipes.findOne(
 			{ _id: variation.recipeId },
-			{ projection: { authorId: 1 } }
+			{ projection: { _id: 1 } }
 		);
 		if (!recipe) return 'not-found';
-		if (recipe.authorId.equals(me)) return 'own';
 
 		let inserted = false;
 		try {

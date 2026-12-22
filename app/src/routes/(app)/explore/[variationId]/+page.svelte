@@ -28,7 +28,6 @@
 				title={data.recipe.title}
 				liked={data.liked}
 				likes={data.likes}
-				own={data.own}
 			/>
 			{#if !data.own}
 				{#each SAVED_LISTS as collection (collection)}
