@@ -12,14 +12,13 @@
 		list: SavedList;
 		user: { name: string; image: string | null };
 		cards: ExploreCard[];
-		eyebrow: string;
 		heading: string;
 		lede?: string;
 		icon: IconName;
 		emptyText?: string;
 	}
 
-	let { list, user, cards, eyebrow, heading, lede, icon, emptyText }: Props = $props();
+	let { list, user, cards, heading, lede, icon, emptyText }: Props = $props();
 
 	const saved = getSavedRecipes();
 	const entries = $derived(cards.filter((card) => saved.has(list, card.id)));
@@ -33,7 +32,6 @@
 
 <RecipeFeed
 	{user}
-	{eyebrow}
 	{heading}
 	{lede}
 	cards={entries}

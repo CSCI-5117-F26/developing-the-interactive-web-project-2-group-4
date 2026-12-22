@@ -9,7 +9,6 @@
 
 <RecipeFeed
 	user={data.user}
-	eyebrow="Explore"
 	heading="SpoonFeed"
 	cards={data.cards}
 >

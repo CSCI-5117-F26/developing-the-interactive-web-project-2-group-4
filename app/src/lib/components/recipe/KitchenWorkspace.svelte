@@ -334,7 +334,6 @@
 		<div class="kitchen">
 			<div class="masthead">
 				<div>
-					<p class="eyebrow">The Kitchen</p>
 					<h1>What’s cooking, chef?</h1>
 				</div>
 				<a href="/kitchen" class="import-link"><Icon name="back" size={16} /> Import a recipe</a>
@@ -761,15 +760,6 @@
 		border-radius: 999px;
 		background: var(--paper-raised);
 		font-weight: 600;
-	}
-
-	.eyebrow {
-		margin: 0 0 6px;
-		color: var(--accent-strong);
-		font-size: 0.78rem;
-		font-weight: 700;
-		letter-spacing: 0.15em;
-		text-transform: uppercase;
 	}
 
 	main {

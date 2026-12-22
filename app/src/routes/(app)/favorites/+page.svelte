@@ -9,7 +9,6 @@
 	list="favorites"
 	user={data.user}
 	cards={data.recipes}
-	eyebrow="My favorites"
 	heading="Flavourites"
 	icon="star"
 />

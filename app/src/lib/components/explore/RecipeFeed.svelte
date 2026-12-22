@@ -10,7 +10,6 @@
 
 	interface Props {
 		user: { name: string; image: string | null };
-		eyebrow: string;
 		heading: string;
 		lede?: string;
 		cards: Card[];
@@ -23,7 +22,6 @@
 
 	let {
 		user,
-		eyebrow,
 		heading,
 		lede,
 		cards,
@@ -46,7 +44,7 @@
 <div class="desk">
 	<NotebookPage {header} fill lined={false}>
 		<main>
-			<PageHeading {eyebrow} {heading} {lede} />
+			<PageHeading {heading} {lede} />
 
 			{@render intro?.()}
 

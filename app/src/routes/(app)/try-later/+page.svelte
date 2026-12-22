@@ -9,7 +9,6 @@
 	list="tryLater"
 	user={data.user}
 	cards={data.recipes}
-	eyebrow="Try later"
 	heading="Fry Later"
 	icon="clock"
 />

@@ -120,7 +120,6 @@
 			<p class="visually-hidden" role="status">{status}</p>
 
 			<PageHeading
-				eyebrow="My profile"
 				heading={fullName || 'My profile'}
 			/>
 

@@ -12,7 +12,7 @@
 	);
 </script>
 
-<RecipeFeed user={data.user} eyebrow="Search" heading="Find a recipe" {lede} cards={data.posts}>
+<RecipeFeed user={data.user} heading="Find a recipe" {lede} cards={data.posts}>
 	{#snippet intro()}
 		{#if data.query}
 			<section class="group" aria-labelledby="forklore-heading">
