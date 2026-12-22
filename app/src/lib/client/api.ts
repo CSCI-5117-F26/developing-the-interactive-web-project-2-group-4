@@ -92,11 +92,20 @@ export function searchSuggestions(
 	return request(`/api/search?q=${encodeURIComponent(query)}`, { signal });
 }
 
-export async function importRecipeFromPhoto(photo: Blob): Promise<{ url: string }> {
+export function importRecipeFromPhoto(photo: Blob): Promise<{ url: string }> {
+	return uploadRecipePhoto('/api/recipes/import', photo);
+}
+
+/** Reads a recipe photo and adds it to an existing recipe as a new variation. */
+export function importVariationFromPhoto(recipeId: string, photo: Blob): Promise<{ url: string }> {
+	return uploadRecipePhoto(`/api/recipes/${recipeId}/variations/import`, photo);
+}
+
+async function uploadRecipePhoto(url: string, photo: Blob): Promise<{ url: string }> {
 	const formData = new FormData();
 	formData.append('image', photo, 'recipe.jpg');
 
-	const response = await fetch('/api/recipes/import', { method: 'POST', body: formData });
+	const response = await fetch(url, { method: 'POST', body: formData });
 	if (!response.ok) {
 		const data = (await response.json().catch(() => null)) as { message?: string } | null;
 		throw new ApiError(response.status, data?.message ?? response.statusText);

@@ -133,10 +133,14 @@ export async function deleteVariation(userId: string, variationId: ObjectId): Pr
 	return true;
 }
 
+/**
+ * Adds a variation to the recipe. With `fields` it is filled from them (e.g. a photo import);
+ * otherwise it copies variation `copyFrom`, or the best variation when that is not given.
+ */
 export async function createVariation(
 	userId: string,
 	recipeId: ObjectId,
-	copyFrom?: number
+	{ copyFrom, fields }: { copyFrom?: number; fields?: VariationPatch } = {}
 ): Promise<number | null> {
 	const recipe = await findOwnedRecipe(userId, recipeId);
 	if (!recipe) return null;
@@ -145,15 +149,19 @@ export async function createVariation(
 	const number = recipe.variations.length + 1;
 	const doc = newVariationDoc(recipeId, `Variation ${number}`);
 
-	const sourceRef =
-		copyFrom === undefined ? getBestVariationRef(recipe) : recipe.variations[copyFrom - 1];
-	const source = sourceRef ? await variations.findOne({ _id: sourceRef._id, recipeId }) : null;
-	if (source) {
-		const { notes, prep, steps, ingredients, nutritionalValue } = source;
-		Object.assign(doc, { prep, steps, ingredients });
-		if (notes !== undefined) doc.notes = notes;
-		if (nutritionalValue !== undefined) doc.nutritionalValue = nutritionalValue;
-		if (copyFrom !== undefined) doc.name = `${source.name} (copy)`;
+	if (fields) {
+		Object.assign(doc, await variationFields(fields));
+	} else {
+		const sourceRef =
+			copyFrom === undefined ? getBestVariationRef(recipe) : recipe.variations[copyFrom - 1];
+		const source = sourceRef ? await variations.findOne({ _id: sourceRef._id, recipeId }) : null;
+		if (source) {
+			const { notes, prep, steps, ingredients, nutritionalValue } = source;
+			Object.assign(doc, { prep, steps, ingredients });
+			if (notes !== undefined) doc.notes = notes;
+			if (nutritionalValue !== undefined) doc.nutritionalValue = nutritionalValue;
+			if (copyFrom !== undefined) doc.name = `${source.name} (copy)`;
+		}
 	}
 
 	await variations.insertOne(doc);

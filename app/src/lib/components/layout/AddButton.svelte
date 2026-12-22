@@ -1,13 +1,17 @@
 <script lang="ts">
 	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { createVariation, importRecipeFromPhoto } from '#lib/client/api.ts';
+	import {
+		createVariation,
+		importRecipeFromPhoto,
+		importVariationFromPhoto
+	} from '#lib/client/api.ts';
 	import { shrinkPhoto } from '#lib/client/image.ts';
 	import { IMPORT_PHOTO_MAX_SIDE } from '#lib/constants/images.ts';
 	import { toasts } from '#lib/client/toast.svelte.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import LoadingScreen from '#lib/components/ui/LoadingScreen.svelte';
-	import { ADD_RECIPE_OPTIONS } from '#lib/constants/home.ts';
+	import { ADD_RECIPE_OPTIONS, ADD_VARIATION_OPTIONS } from '#lib/constants/home.ts';
 	import { LOADING_TEXT } from '#lib/constants/toasts.ts';
 
 	const recipeId = $derived(
@@ -23,6 +27,8 @@
 		'/(app)/recipes/[recipeId]/[variation=variation]': 'recipe'
 	};
 	const align = $derived(PAGES[page.route.id ?? '']);
+	// Inside a recipe the menu adds variations to it; everywhere else it adds new recipes.
+	const options = $derived(recipeId ? ADD_VARIATION_OPTIONS : ADD_RECIPE_OPTIONS);
 
 	let open = $state(false);
 	let busy = $state(false);
@@ -54,6 +60,7 @@
 	}
 
 	async function addVariation(id: string) {
+		open = false;
 		busy = true;
 		error = '';
 		try {
@@ -70,8 +77,7 @@
 	function onClick() {
 		if (busy) return;
 		error = '';
-		if (recipeId) void addVariation(recipeId);
-		else open = !open;
+		open = !open;
 	}
 
 	async function onPhotoPicked(event: Event & { currentTarget: HTMLInputElement }) {
@@ -79,12 +85,16 @@
 		event.currentTarget.value = '';
 		if (!file || busy) return;
 
+		const id = recipeId;
 		open = false;
 		busy = true;
 		importing = true;
 		try {
-			const { url } = await importRecipeFromPhoto(await shrinkPhoto(file, IMPORT_PHOTO_MAX_SIDE));
-			toasts.show('photoDone');
+			const photo = await shrinkPhoto(file, IMPORT_PHOTO_MAX_SIDE);
+			const { url } = id
+				? await importVariationFromPhoto(id, photo)
+				: await importRecipeFromPhoto(photo);
+			toasts.show(id ? 'variationAdded' : 'photoDone');
 			await goto(url);
 		} catch {
 			toasts.show('photoFailed');
@@ -100,7 +110,7 @@
 {#if importing}
 	<LoadingScreen
 		title={LOADING_TEXT.photo}
-		message="We're reading your photo, saving the recipe, and opening it for you."
+		message={`We're reading your photo, saving the ${recipeId ? 'variation' : 'recipe'}, and opening it for you.`}
 	/>
 {/if}
 
@@ -108,9 +118,9 @@
 	<div class={['add', align]} bind:this={root}>
 		{#if open}
 			<ul id="add-options" class="popover">
-				{#each ADD_RECIPE_OPTIONS as option (option.label)}
+				{#each options as option (option.label)}
 					<li class:camera-option={option.capture !== undefined}>
-						{#if !option.href}
+						{#if option.upload}
 							<label class="option">
 								<input
 									type="file"
@@ -122,11 +132,16 @@
 								<span class="option-icon"><Icon name={option.icon} size={18} /></span>
 								{option.label}
 							</label>
-						{:else}
+						{:else if option.href}
 							<a href={option.href} class="option" onclick={() => (open = false)}>
 								<span class="option-icon"><Icon name={option.icon} size={18} /></span>
 								{option.label}
 							</a>
+						{:else if recipeId}
+							<button type="button" class="option" onclick={() => addVariation(recipeId)}>
+								<span class="option-icon"><Icon name={option.icon} size={18} /></span>
+								{option.label}
+							</button>
 						{/if}
 					</li>
 				{/each}
@@ -140,8 +155,8 @@
 			class={['fab', open && 'open']}
 			title={label}
 			aria-label={label}
-			aria-expanded={recipeId ? undefined : open}
-			aria-controls={recipeId ? undefined : 'add-options'}
+			aria-expanded={open}
+			aria-controls="add-options"
 			aria-busy={busy}
 			disabled={busy}
 			onclick={onClick}
@@ -237,7 +252,12 @@
 		display: flex;
 		align-items: center;
 		gap: 12px;
+		width: 100%;
 		padding: 10px 12px;
+		border: 0;
+		background: transparent;
+		font: inherit;
+		text-align: left;
 		border-radius: 6px;
 		color: var(--ink);
 		font-weight: 600;
