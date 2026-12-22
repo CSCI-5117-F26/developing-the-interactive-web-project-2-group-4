@@ -200,7 +200,9 @@
 				{/if}
 
 				{#if posted.length}
-					<RecipeCardGrid cards={posted} label="My posted recipes" cardActions={removeButton} />
+					<div class="posts">
+						<RecipeCardGrid cards={posted} label="My posted recipes" cardActions={removeButton} />
+					</div>
 				{:else}
 					<div class="empty">
 						<Icon name="compass" size={40} strokeWidth={1.5} />
@@ -236,8 +238,9 @@
 		display: flex;
 		flex: 1;
 		flex-direction: column;
-		gap: clamp(20px, 3vw, 32px);
-		padding: clamp(18px, 3vw, 32px) clamp(16px, 5vw, 64px) 40px clamp(38px, 7vw, 94px);
+		gap: clamp(16px, 3vh, 32px);
+		padding: clamp(16px, 3vh, 32px) clamp(16px, 5vw, 64px) clamp(16px, 3vh, 40px)
+			clamp(38px, 7vw, 94px);
 	}
 
 	main::before {
@@ -413,8 +416,8 @@
 		display: flex;
 		flex: 1;
 		flex-direction: column;
-		gap: 16px;
-		padding-top: clamp(18px, 3vw, 28px);
+		gap: clamp(10px, 2vh, 16px);
+		padding-top: clamp(14px, 2.5vh, 28px);
 		border-top: 1px solid var(--border);
 	}
 
@@ -487,6 +490,28 @@
 	@media (max-width: 599px) {
 		.profile {
 			flex-direction: column;
+		}
+	}
+
+	/* On laptop-sized windows the page fits the window; only the posts scroll. */
+	@media (min-width: 700px) and (min-height: 560px) {
+		.desk {
+			height: 100dvh;
+		}
+
+		.desk > :global(.page),
+		main,
+		.posted {
+			min-height: 0;
+		}
+
+		.posts {
+			flex: 1;
+			min-height: 0;
+			/* Room for card shadows and hover lift so the scroll area doesn't clip them. */
+			margin: -8px -16px -8px -8px;
+			padding: 8px 16px 16px 8px;
+			overflow-y: auto;
 		}
 	}
 </style>
