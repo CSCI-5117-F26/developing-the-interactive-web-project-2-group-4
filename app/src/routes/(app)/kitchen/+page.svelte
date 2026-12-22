@@ -5,9 +5,6 @@
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	const items = $derived(
-		data.recipes.map(({ id, title }) => ({ id, title, href: `/recipes/${id}` }))
-	);
 	let dialog = $state<HTMLDialogElement>();
 	let recipeId = $state('');
 	let selectedId = $state('');
@@ -40,18 +37,14 @@
 	}
 </script>
 
-<RecipeList headingText="Kitchen" kind="recipe" user={data.user} {items}>
-	{#snippet actions(id, title)}
-		<button
-			class="action"
-			type="button"
-			aria-label="Import to kitchen: {title}"
-			onclick={() => openPicker(id)}
-		>
-			Import to kitchen
-		</button>
-	{/snippet}
-</RecipeList>
+<RecipeList
+	headingText="Kitchen"
+	intro="Select recipe to import to Kitchen"
+	kind="recipe"
+	user={data.user}
+	items={data.recipes}
+	onselect={openPicker}
+/>
 
 <dialog bind:this={dialog} aria-labelledby="import-heading">
 	<form onsubmit={importVariation}>

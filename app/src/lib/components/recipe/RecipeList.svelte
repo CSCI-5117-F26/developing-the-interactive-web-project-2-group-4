@@ -10,23 +10,36 @@
 
 	interface Props {
 		headingText: string;
+		intro?: string;
 		kind: 'recipe' | 'variation';
 		user: { name: string; image: string | null };
 		items: {
 			id: string;
 			title: string;
-			href: string;
+			href?: string;
 			best?: boolean;
 			publicCount?: number;
 			publicName?: string | null;
 		}[];
+		onselect?: (id: string) => void;
 		onrename?: (id: string, title: string) => Promise<void>;
 		ondelete?: (id: string) => Promise<void>;
 		footer?: Snippet;
 		actions?: Snippet<[id: string, title: string]>;
 	}
 
-	let { headingText, kind, user, items, onrename, ondelete, footer, actions }: Props = $props();
+	let {
+		headingText,
+		intro,
+		kind,
+		user,
+		items,
+		onselect,
+		onrename,
+		ondelete,
+		footer,
+		actions
+	}: Props = $props();
 	let renamedTitles = $state<Record<string, string>>({});
 	let editingId = $state<string | null>(null);
 	let title = $state('');
@@ -123,6 +136,7 @@
 	<NotebookPage {header} fill lined={false}>
 		<main>
 			<h1 bind:this={heading} tabindex="-1">{headingText}</h1>
+			{#if intro}<p class="intro">{intro}</p>{/if}
 
 			{#if entries.length}
 				<ul>
@@ -162,7 +176,18 @@
 								<div class="row">
 									<div class="entry-title">
 										<div class="title-line">
-											<a href={item.href}>{currentTitle}</a>
+											{#if onselect}
+												<button
+													type="button"
+													class="select-entry"
+													aria-haspopup="dialog"
+													onclick={() => onselect(item.id)}
+												>
+													{currentTitle}
+												</button>
+											{:else}
+												<a href={item.href}>{currentTitle}</a>
+											{/if}
 											{#if item.best}
 												<span class="best-badge">
 													<Icon name="star" size={14} />
@@ -230,8 +255,7 @@
 >
 	<h2 id="delete-heading">Delete {kind}?</h2>
 	<p id="delete-description">
-		Toss “{deleteTarget?.title}”{kind === 'recipe' ? ' and all its variations' : ''} in the bin for
-		good?
+		Toss “{deleteTarget?.title}”{kind === 'recipe' ? ' and all its variations' : ''} in the bin for good?
 	</p>
 	{#if deleteError}
 		<p class="error" role="alert">{deleteError}</p>
@@ -319,6 +343,28 @@
 	a:hover {
 		color: var(--accent-strong);
 		text-decoration: underline;
+	}
+
+	.intro {
+		margin: 0 0 16px;
+		color: var(--muted);
+	}
+
+	.select-entry {
+		width: 100%;
+		padding: 5px 6px;
+		border: 0;
+		border-radius: 6px;
+		background: transparent;
+		color: var(--ink);
+		font-size: clamp(1rem, 2.5vw, 1.25rem);
+		text-align: left;
+		overflow-wrap: anywhere;
+	}
+
+	.select-entry:hover {
+		background: var(--accent-soft);
+		color: var(--accent-strong);
 	}
 
 	.entry-title {
