@@ -28,7 +28,7 @@
 </script>
 
 <div class="phone">
-	<NotebookPage {header} fill>
+	<NotebookPage {header}>
 		<span class="margin-line" aria-hidden="true"></span>
 
 		<div class="overview">
@@ -59,7 +59,8 @@
 
 <style>
 	.phone {
-		height: 100dvh;
+		min-height: 100dvh;
+		height: auto;
 		padding: 10px 16px 16px 10px;
 	}
 
@@ -81,9 +82,8 @@
 
 	.sheet {
 		display: flex;
-		flex: 1;
 		flex-direction: column;
-		min-height: 0;
+		min-height: 180px;
 		padding: 4px 14px 0 36px;
 		border-top: 1px solid var(--edge);
 	}
@@ -116,9 +116,9 @@
 
 	.turn {
 		display: flex;
-		flex: 1;
+		/* flex: 1; */
 		flex-direction: column;
-		min-height: 0;
+		min-height: 150px;
 	}
 
 	.status {

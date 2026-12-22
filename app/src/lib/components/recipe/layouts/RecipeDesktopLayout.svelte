@@ -95,6 +95,7 @@
 		padding-left: 76px;
 		border-right: 1px solid var(--edge);
 		box-shadow: inset -16px 0 18px -16px rgb(60 45 20 / 30%);
+		overflow-y: auto;
 	}
 
 	.margin-line {

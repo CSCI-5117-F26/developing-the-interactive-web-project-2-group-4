@@ -124,7 +124,7 @@
 	}
 
 	.md {
-		min-height: 0;
+		flex: 0 0 auto;
 	}
 
 	.sm {
