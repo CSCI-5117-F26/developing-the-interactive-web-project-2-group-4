@@ -12,11 +12,12 @@
 		user: { name: string; image: string | null };
 		eyebrow: string;
 		heading: string;
-		lede: string;
+		lede?: string;
 		cards: Card[];
 		collections?: readonly SavedList[];
 		showLike?: boolean;
 		intro?: Snippet;
+		cardActions?: Snippet<[Card]>;
 		empty: Snippet;
 	}
 
@@ -29,6 +30,7 @@
 		collections = SAVED_LISTS,
 		showLike = true,
 		intro,
+		cardActions,
 		empty
 	}: Props = $props();
 </script>
@@ -49,7 +51,7 @@
 			{@render intro?.()}
 
 			{#if cards.length}
-				<RecipeCardGrid {cards} {collections} {showLike} />
+				<RecipeCardGrid {cards} {collections} {showLike} {cardActions} />
 			{:else}
 				<div class="empty">
 					{@render empty()}

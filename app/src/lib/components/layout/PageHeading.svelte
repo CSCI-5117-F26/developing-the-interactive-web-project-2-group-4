@@ -2,7 +2,7 @@
 	interface Props {
 		eyebrow: string;
 		heading: string;
-		lede: string;
+		lede?: string;
 	}
 
 	let { eyebrow, heading, lede }: Props = $props();
@@ -11,7 +11,7 @@
 <hgroup>
 	<p class="eyebrow">{eyebrow}</p>
 	<h1>{heading}</h1>
-	<p class="lede">{lede}</p>
+	{#if lede}<p class="lede">{lede}</p>{/if}
 </hgroup>
 
 <style>
