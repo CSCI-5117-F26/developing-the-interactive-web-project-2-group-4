@@ -3,8 +3,9 @@
 	import TapedPhoto from '#lib/components/notebook/TapedPhoto.svelte';
 	import EditToggle from '#lib/components/ui/EditToggle.svelte';
 	import LabeledBox from '#lib/components/ui/LabeledBox.svelte';
-	import { photoToDataUrl } from '#lib/client/image.ts';
+	import { cropPhoto } from '#lib/client/image.ts';
 	import { getRecipeEditor } from '#lib/client/recipe-editor.svelte.ts';
+	import { PHOTO_SIZES } from '#lib/constants/images.ts';
 	import { COURSES, LIMITS } from '#lib/constants/recipe.ts';
 	import type { Course } from '#lib/types/recipe.ts';
 
@@ -23,23 +24,40 @@
 
 <div class="overview {size}">
 	<div class="title-row">
-		<input
-			class="field title"
-			aria-label="Recipe title"
-			placeholder="Recipe title"
-			value={editor.recipe.title}
-			maxlength={LIMITS.title}
-			{readonly}
-			oninput={(event) => editor.setRecipe('title', event.currentTarget.value)}
-		/>
-		{@render actions?.()}
-		{#if !editor.draft && !editor.viewOnly}
-			<EditToggle
-				editing={editor.editing}
-				ontoggle={() => editor.toggleEditing()}
-				subject="recipe"
-				{size}
-			/>
+		{#if readonly}
+			<h1 class="title">{editor.recipe.title || 'Recipe title'}</h1>
+		{:else}
+			<div class="title-editor" data-title={editor.recipe.title || 'Recipe title'}>
+				<textarea
+					class="field title"
+					aria-label="Recipe title"
+					placeholder="Recipe title"
+					value={editor.recipe.title}
+					maxlength={LIMITS.title}
+					rows="1"
+					onkeydown={(event) => {
+						if (event.key === 'Enter' && !event.isComposing) event.preventDefault();
+					}}
+					oninput={(event) => {
+						const input = event.currentTarget;
+						const title = input.value.replace(/[\r\n]+/g, ' ');
+						if (input.value !== title) input.value = title;
+						editor.setRecipe('title', title);
+					}}></textarea>
+			</div>
+		{/if}
+		{#if actions || (!editor.draft && !editor.viewOnly)}
+			<div class="title-actions">
+				{@render actions?.()}
+				{#if !editor.draft && !editor.viewOnly}
+					<EditToggle
+						editing={editor.editing}
+						ontoggle={() => editor.toggleEditing()}
+						subject="recipe"
+						{size}
+					/>
+				{/if}
+			</div>
 		{/if}
 	</div>
 
@@ -109,9 +127,9 @@
 	<TapedPhoto
 		src={variation.image}
 		alt="Photo of {editor.recipe.title}"
-		{readonly}
+		readonly={editor.viewOnly || editor.draftSaving}
 		{size}
-		onpick={async (file: File) => editor.set('image', await photoToDataUrl(file))}
+		onpick={async (file: File) => editor.set('image', await cropPhoto(file, PHOTO_SIZES.recipe))}
 	/>
 </div>
 
@@ -123,7 +141,7 @@
 	}
 
 	.md {
-		min-height: 0;
+		flex: 0 0 auto;
 	}
 
 	.sm {
@@ -132,27 +150,77 @@
 
 	.title-row {
 		display: flex;
-		align-items: center;
+		align-items: flex-start;
 		gap: 12px;
+		min-width: 0;
+	}
+
+	.title-actions {
+		display: flex;
+		flex: none;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+		max-width: 100%;
 	}
 
 	.sm .title-row {
+		flex-direction: column;
 		gap: 8px;
 	}
 
-	.title {
-		flex: 1;
-		margin-left: -6px;
-		padding: 2px 6px;
+	.sm .title-actions {
+		align-self: flex-end;
+		justify-content: flex-end;
+	}
+
+	.title,
+	.title-editor::after {
+		margin: 0;
+		padding: 2px 0;
 		font-family: var(--font-display);
 		font-size: 40px;
 		font-weight: 600;
 		line-height: 1.1;
+		overflow-wrap: anywhere;
+		white-space: pre-wrap;
 	}
 
-	.sm .title {
-		margin-left: 0;
-		padding: 0;
+	h1.title,
+	.title-editor {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.title-editor {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.title-editor::after,
+	textarea.title {
+		grid-area: 1 / 1;
+	}
+
+	.title-editor::after {
+		visibility: hidden;
+		content: attr(data-title) ' ';
+	}
+
+	textarea.title {
+		width: 100%;
+		min-height: 0;
+		overflow: hidden;
+		resize: none;
+	}
+
+	.sm h1.title,
+	.sm .title-editor {
+		width: 100%;
+	}
+
+	.sm .title,
+	.sm .title-editor::after {
 		font-size: 26px;
 	}
 

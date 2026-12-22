@@ -17,8 +17,8 @@
 	<span class="icon"><Icon name={cookbook.icon} size={featured ? 26 : 20} /></span>
 
 	<div class="label">
-		<p class="eyebrow">{cookbook.eyebrow}</p>
 		<h2><a class="cover" href={cookbook.href}>{cookbook.title}</a></h2>
+		<p class="eyebrow">{cookbook.eyebrow}</p>
 	</div>
 
 	{#if actions}
@@ -32,9 +32,8 @@
 		position: relative;
 		display: flex;
 		flex-direction: column;
-		gap: 24px;
-		min-height: 270px;
-		padding: 28px 32px 28px calc(var(--spine) + 28px);
+		gap: clamp(12px, 2vh, 24px);
+		padding: clamp(16px, 2.5vh, 28px) 32px clamp(16px, 2.5vh, 28px) calc(var(--spine) + 28px);
 		border-radius: 2px 14px 14px 2px;
 		background: var(--paper-raised);
 		color: var(--ink);
@@ -113,13 +112,13 @@
 
 	.label {
 		margin-top: auto;
-		padding: 18px 20px;
+		padding: clamp(10px, 1.6vh, 18px) 20px;
 		border: 1px solid var(--border);
 		border-radius: 6px;
 	}
 
 	.eyebrow {
-		margin: 0;
+		margin: 6px 0 0;
 		color: var(--ink-soft);
 		font-size: 13px;
 		font-weight: 600;
@@ -128,7 +127,7 @@
 	}
 
 	h2 {
-		margin: 4px 0 0;
+		margin: 0;
 		font-size: 30px;
 		font-weight: 800;
 		letter-spacing: -0.02em;
@@ -158,7 +157,7 @@
 
 	.featured .label {
 		margin-block: auto;
-		padding: 28px;
+		padding: clamp(18px, 3vh, 28px) 28px;
 		border-color: rgb(255 255 255 / 55%);
 	}
 

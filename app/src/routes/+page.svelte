@@ -50,7 +50,6 @@
 			{/if}
 		{:else}
 			<h2>Keep track of what you cook.</h2>
-			<p>Save your recipes, record what you changed, and keep a list of dishes to try.</p>
 		{/if}
 	</section>
 

@@ -5,6 +5,7 @@
 	import { searchSuggestions } from '#lib/client/api.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import type { SearchSuggestion } from '#lib/types/search.ts';
+	import { highlightTerms, searchTerms } from '#lib/utils/search.ts';
 	import { debounce } from '#lib/utils/timing.ts';
 
 	interface Props {
@@ -82,13 +83,23 @@
 		}
 	}
 
-	function highlight(title: string) {
-		const needle = query.trim().toLowerCase();
-		const start = needle ? title.toLowerCase().indexOf(needle) : -1;
-		if (start < 0) return { before: title, match: '', after: '' };
-		const end = start + needle.length;
-		return { before: title.slice(0, start), match: title.slice(start, end), after: title.slice(end) };
-	}
+	const groups = $derived(
+		(
+			[
+				{ kind: 'recipe', label: 'Forklore' },
+				{ kind: 'post', label: 'Explore' }
+			] as const
+		)
+			.map((group) => ({
+				...group,
+				items: suggestions
+					.map((suggestion, index) => ({ suggestion, index }))
+					.filter(({ suggestion }) => suggestion.kind === group.kind)
+			}))
+			.filter((group) => group.items.length > 0)
+	);
+
+	const terms = $derived(searchTerms(query));
 </script>
 
 <form
@@ -137,24 +148,34 @@
 
 	{#if open}
 		<ul id={listId} role="listbox" aria-label="Suggestions">
-			{#each suggestions as suggestion, index (`${suggestion.kind}:${suggestion.id}`)}
-				{@const title = highlight(suggestion.title)}
-				<li
-					id="{listId}-{index}"
-					role="option"
-					aria-selected={index === active}
-					onmousedown={(event) => {
-						event.preventDefault();
-						choose(suggestion);
-					}}
-				>
-					<span class={['kind', suggestion.kind]}>
-						<Icon name={suggestion.kind === 'recipe' ? 'notes' : 'compass'} size={16} />
+			{#each groups as group (group.kind)}
+				<li role="group" aria-labelledby="{listId}-{group.kind}">
+					<span id="{listId}-{group.kind}" class="group-label">
+						<Icon name={group.kind === 'recipe' ? 'notes' : 'compass'} size={14} />
+						{group.label}
 					</span>
-					<span class="text">
-						<span class="title">{title.before}<mark>{title.match}</mark>{title.after}</span>
-						<span class="detail">{suggestion.detail}</span>
-					</span>
+					<ul role="presentation">
+						{#each group.items as { suggestion, index } (suggestion.id)}
+							<li
+								id="{listId}-{index}"
+								role="option"
+								aria-selected={index === active}
+								onmousedown={(event) => {
+									event.preventDefault();
+									choose(suggestion);
+								}}
+							>
+								<span class="text">
+									<span class="title">
+										{#each highlightTerms(suggestion.title, terms) as piece, i (i)}
+											{#if piece.match}<mark>{piece.text}</mark>{:else}{piece.text}{/if}
+										{/each}
+									</span>
+									{#if suggestion.detail}<span class="detail">{suggestion.detail}</span>{/if}
+								</span>
+							</li>
+						{/each}
+					</ul>
 				</li>
 			{/each}
 		</ul>
@@ -250,7 +271,7 @@
 		font-size: 16px;
 	}
 
-	ul {
+	[role='listbox'] {
 		position: absolute;
 		top: calc(100% + 8px);
 		right: 0;
@@ -265,36 +286,43 @@
 		box-shadow: var(--shadow-card);
 	}
 
-	li {
+	[role='presentation'] {
+		margin: 0 0 4px;
+		padding: 0;
+		list-style: none;
+	}
+
+	.group-label {
 		display: flex;
 		align-items: center;
-		gap: 12px;
-		min-height: 48px;
-		padding: 6px 10px;
+		gap: 6px;
+		padding: 8px 10px 4px;
+		color: var(--accent-strong);
+		font-size: 12px;
+		font-weight: 700;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+	}
+
+	[role='group'] + [role='group'] {
+		margin-top: 2px;
+		padding-top: 4px;
+		border-top: 1px solid var(--border);
+	}
+
+	[role='option'] {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 6px 10px 6px 30px;
 		border-radius: 10px;
 		color: var(--ink);
 		cursor: pointer;
 	}
 
-	li[aria-selected='true'],
-	li:hover {
+	[role='option'][aria-selected='true'],
+	[role='option']:hover {
 		background: var(--accent-soft);
-	}
-
-	.kind {
-		display: grid;
-		flex: none;
-		place-items: center;
-		width: 32px;
-		height: 32px;
-		border-radius: 8px;
-		background: var(--accent-soft);
-		color: var(--accent-strong);
-	}
-
-	.kind.post {
-		background: var(--sticky-note);
-		color: var(--fold-ink);
 	}
 
 	.text {
@@ -325,6 +353,11 @@
 		.md {
 			height: 40px;
 			padding-left: 12px;
+			order: 3;
+			flex: 0 0 100%;
+			max-width: none;
+			margin-inline: 0;
+			min-width: 186px;
 		}
 
 		.md button {
@@ -332,9 +365,9 @@
 			height: 32px;
 		}
 
-		.md ul {
-			left: -48px;
-			right: -48px;
+		.md [role='listbox'] {
+			left: 0;
+			right: 0;
 		}
 	}
 

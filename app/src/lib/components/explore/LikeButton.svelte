@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { setLike } from '#lib/client/api.ts';
+	import { toasts } from '#lib/client/toast.svelte.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import type { LikeState } from '#lib/types/explore.ts';
 
@@ -8,10 +9,7 @@
 		title: string;
 		liked: boolean;
 		likes: number;
-		/** The viewer posted this recipe: show the count but do not allow liking. */
-		own?: boolean;
 		size?: 'md' | 'sm';
-		/** Filled when liked, outlined when not; the look used on Explore cards. */
 		solid?: boolean;
 		onchange?: (state: LikeState) => void;
 	}
@@ -21,7 +19,6 @@
 		title,
 		liked: initialLiked,
 		likes: initialLikes,
-		own = false,
 		size = 'md',
 		solid = false,
 		onchange
@@ -35,11 +32,10 @@
 	const countLabel = $derived(`${likes} ${likes === 1 ? 'like' : 'likes'}`);
 
 	async function toggle() {
-		if (pending || own) return;
+		if (pending) return;
 		const before = { liked, likes };
 		const next = !liked;
 
-		// Optimistic: show the change at once, then settle on the server's count.
 		liked = next;
 		likes = Math.max(0, likes + (next ? 1 : -1));
 		pending = true;
@@ -48,6 +44,7 @@
 			const state = await setLike(variationId, next);
 			liked = state.liked;
 			likes = state.likes;
+			if (state.liked) toasts.show('liked');
 			onchange?.(state);
 		} catch (error) {
 			({ liked, likes } = before);
@@ -59,27 +56,19 @@
 </script>
 
 <div class="like {size}" class:solid>
-	{#if own}
-		<span class="button own" title="Your recipe · {countLabel}">
-			<Icon name="heart" size={size === 'sm' ? 18 : 20} />
-			<span aria-hidden="true">{likes}</span>
-			<span class="visually-hidden">Your recipe has {countLabel}</span>
-		</span>
-	{:else}
-		<button
-			type="button"
-			class="button"
-			class:liked
-			aria-pressed={liked}
-			aria-busy={pending}
-			aria-label="Like {title}, {countLabel}"
-			title={liked ? 'Remove your like' : 'Like this recipe'}
-			onclick={toggle}
-		>
-			<Icon name="heart" size={size === 'sm' ? 18 : 20} />
-			<span aria-hidden="true">{likes}</span>
-		</button>
-	{/if}
+	<button
+		type="button"
+		class="button"
+		class:liked
+		aria-pressed={liked}
+		aria-busy={pending}
+		aria-label="Like {title}, {countLabel}"
+		title={liked ? 'Remove your like' : 'Like this recipe'}
+		onclick={toggle}
+	>
+		<Icon name="heart" size={size === 'sm' ? 18 : 20} />
+		<span aria-hidden="true">{likes}</span>
+	</button>
 	{#if problem}
 		<p class="error" role="alert">{problem}</p>
 	{/if}
@@ -137,7 +126,6 @@
 		fill: currentColor;
 	}
 
-	/* Solid look used on the Explore cards: filled when on, outlined when off. */
 	.solid button.button {
 		border-color: var(--border);
 		background: #fff;
@@ -156,15 +144,6 @@
 		color: #fff;
 	}
 
-	.solid .own {
-		background: #fff;
-	}
-
-	.own {
-		color: var(--muted);
-		box-shadow: none;
-	}
-
 	.error {
 		position: absolute;
 		top: calc(100% + 4px);
@@ -180,6 +159,7 @@
 		font-size: 13px;
 		box-shadow: var(--shadow-card);
 	}
+
 	@media (max-width: 899px) {
 		.md .button {
 			height: 38px;

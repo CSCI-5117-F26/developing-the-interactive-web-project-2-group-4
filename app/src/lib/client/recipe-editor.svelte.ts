@@ -1,6 +1,7 @@
 import { goto } from '$app/navigation';
 import { createContext } from 'svelte';
 import { createRecipe, saveRecipe, saveVariation } from './api.ts';
+import { toasts } from './toast.svelte.ts';
 import { Autosaver, combineStatus, type SaveStatus } from './autosave.svelte.ts';
 import type {
 	IngredientLine,
@@ -31,10 +32,10 @@ export class RecipeEditor {
 		recipe: RecipeData,
 		variation: VariationData,
 		readonly draft = false,
-		/** Someone else's posted recipe: shown read-only, never saved. */
-		readonly viewOnly = false
+		readonly viewOnly = false,
+		startEditing = false
 	) {
-		this.editing = draft;
+		this.editing = !viewOnly && (draft || startEditing);
 		this.recipe = $state(recipe);
 		this.variation = $state(variation);
 		this.#variationSaver = new Autosaver((patch) => saveVariation(this.variation.id, patch));
@@ -76,6 +77,7 @@ export class RecipeEditor {
 					procedure
 				}
 			);
+			toasts.show('recipeSaved');
 			await goto(url);
 		} catch (error) {
 			this.draftError = error instanceof Error ? error.message : 'Could not save the recipe.';

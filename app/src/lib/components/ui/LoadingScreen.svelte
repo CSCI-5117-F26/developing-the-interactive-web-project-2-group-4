@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 
-	let { title, message }: { title: string; message: string } = $props();
+	let { title }: { title: string } = $props();
 	let dialog: HTMLDialogElement;
 
 	onMount(() => {
@@ -18,7 +18,6 @@
 	<div class="loading-card" role="status">
 		<span class="spinner" aria-hidden="true"></span>
 		<h2>{title}</h2>
-		<p>{message}</p>
 	</div>
 </dialog>
 
@@ -52,12 +51,7 @@
 	}
 
 	.loading-card h2 {
-		margin: 16px 0 8px;
-	}
-
-	.loading-card p {
-		margin: 0;
-		color: var(--muted);
+		margin: 16px 0 0;
 	}
 
 	.spinner {

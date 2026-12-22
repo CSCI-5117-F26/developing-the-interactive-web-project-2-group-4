@@ -10,7 +10,7 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 	const recipeId = toObjectId(params.recipeId);
 	const { copyFrom } = await readBody(request, NewVariationSchema);
 
-	const number = await createVariation(user.id, recipeId, copyFrom);
+	const number = await createVariation(user.id, recipeId, { copyFrom });
 	if (number === null) error(404, 'Recipe not found');
 	return json({ number, url: `/recipes/${params.recipeId}/${number}` }, { status: 201 });
 };

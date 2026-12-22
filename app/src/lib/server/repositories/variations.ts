@@ -2,9 +2,10 @@ import { ObjectId } from 'mongodb';
 import { getCollections } from '#lib/server/db/collections.ts';
 import { toVariationData } from '#lib/server/db/mappers.ts';
 import type { RecipeVariationDoc, VariationIngredient } from '#lib/server/db/schema.ts';
-import type { VariationData, VariationPatch } from '#lib/types/recipe.ts';
-import { getIngredientNames, resolveIngredientIds } from './ingredients.ts';
-import { authorIdOf, findOwnedRecipe } from './ownership.ts';
+import { storeImage } from '#lib/server/storage/images.ts';
+import type { KitchenRecipeChanges, VariationData, VariationPatch } from '#lib/types/recipe.ts';
+import { findExactIngredients, getIngredientNames, resolveIngredientIds } from './ingredients.ts';
+import { authorIdOf, findOwnedRecipe, getBestVariationRef } from './ownership.ts';
 
 export function newVariationDoc(recipeId: ObjectId, name: string): RecipeVariationDoc {
 	return {
@@ -19,6 +20,20 @@ export function newVariationDoc(recipeId: ObjectId, name: string): RecipeVariati
 		ingredients: [],
 		updatedAt: new Date()
 	};
+}
+
+export async function getPostedVariationNames(
+	ids: ObjectId[]
+): Promise<Map<string, string | null>> {
+	if (!ids.length) return new Map();
+
+	const { variations } = await getCollections();
+	const posted = await variations
+		.find({ _id: { $in: ids }, visibility: true }, { projection: { publicName: 1 } })
+		.toArray();
+	return new Map(
+		posted.map(({ _id, publicName }) => [_id.toHexString(), publicName?.trim() || null])
+	);
 }
 
 export async function getVariationByNumber(
@@ -36,6 +51,19 @@ export async function getVariationByNumber(
 
 	const names = await getIngredientNames((doc.ingredients ?? []).map((item) => item.ingredientId));
 	return toVariationData(doc, number, names);
+}
+
+export async function getOwnedVariationImage(
+	userId: string,
+	variationId: ObjectId
+): Promise<string | null> {
+	const { variations } = await getCollections();
+	const variation = await variations.findOne(
+		{ _id: variationId },
+		{ projection: { pictureKey: 1, recipeId: 1 } }
+	);
+	if (!variation?.pictureKey || !(await findOwnedRecipe(userId, variation.recipeId))) return null;
+	return variation.pictureKey;
 }
 
 export async function updateVariation(
@@ -72,23 +100,20 @@ export async function updateVariation(
 export async function setVariationPosted(
 	userId: string,
 	variationId: ObjectId,
-	posted: boolean
+	publicName: string | null
 ): Promise<boolean> {
 	const { variations } = await getCollections();
 	const current = await variations.findOne({ _id: variationId }, { projection: { recipeId: 1 } });
 	const recipe = current && (await findOwnedRecipe(userId, current.recipeId));
 	if (!recipe) return false;
 
-	// The collection's validator requires a non-blank publicName on every posted
-	// variation: it is the name other users see, so use the recipe's title.
-	const set: Partial<RecipeVariationDoc> = { visibility: posted };
-	if (posted) set.publicName = publicNameOf(recipe.name);
-	await variations.updateOne({ _id: variationId }, { $set: set });
-	return true;
-}
-
-export function publicNameOf(title: string): string {
-	return title.trim() || 'Untitled recipe';
+	const set: Partial<RecipeVariationDoc> = { visibility: publicName !== null };
+	if (publicName !== null) set.publicName = publicName;
+	const result = await variations.updateOne(
+		{ _id: variationId, recipeId: recipe._id },
+		{ $set: set }
+	);
+	return result.matchedCount === 1;
 }
 
 export async function deleteVariation(userId: string, variationId: ObjectId): Promise<boolean> {
@@ -108,10 +133,14 @@ export async function deleteVariation(userId: string, variationId: ObjectId): Pr
 	return true;
 }
 
+/**
+ * Adds a variation to the recipe. With `fields` it is filled from them (e.g. a photo import);
+ * otherwise it copies variation `copyFrom`, or the best variation when that is not given.
+ */
 export async function createVariation(
 	userId: string,
 	recipeId: ObjectId,
-	copyFrom?: number
+	{ copyFrom, fields }: { copyFrom?: number; fields?: VariationPatch } = {}
 ): Promise<number | null> {
 	const recipe = await findOwnedRecipe(userId, recipeId);
 	if (!recipe) return null;
@@ -120,15 +149,19 @@ export async function createVariation(
 	const number = recipe.variations.length + 1;
 	const doc = newVariationDoc(recipeId, `Variation ${number}`);
 
-	const sourceRef = copyFrom ? recipe.variations[copyFrom - 1] : undefined;
-	const source = sourceRef ? await variations.findOne({ _id: sourceRef._id, recipeId }) : null;
-	if (source) {
-		const { notes, pictureKey, prep, steps, ingredients, nutritionalValue } = source;
-		Object.assign(doc, { prep, steps, ingredients });
-		if (notes !== undefined) doc.notes = notes;
-		if (pictureKey !== undefined) doc.pictureKey = pictureKey;
-		if (nutritionalValue !== undefined) doc.nutritionalValue = nutritionalValue;
-		doc.name = `${source.name} (copy)`;
+	if (fields) {
+		Object.assign(doc, await variationFields(fields));
+	} else {
+		const sourceRef =
+			copyFrom === undefined ? getBestVariationRef(recipe) : recipe.variations[copyFrom - 1];
+		const source = sourceRef ? await variations.findOne({ _id: sourceRef._id, recipeId }) : null;
+		if (source) {
+			const { notes, prep, steps, ingredients, nutritionalValue } = source;
+			Object.assign(doc, { prep, steps, ingredients });
+			if (notes !== undefined) doc.notes = notes;
+			if (nutritionalValue !== undefined) doc.nutritionalValue = nutritionalValue;
+			if (copyFrom !== undefined) doc.name = `${source.name} (copy)`;
+		}
 	}
 
 	await variations.insertOne(doc);
@@ -144,6 +177,68 @@ export async function createVariation(
 	return updated.variations.length;
 }
 
+export async function saveKitchenVariation(
+	userId: string,
+	recipeId: ObjectId,
+	sourceId: ObjectId,
+	draftId: ObjectId,
+	name: string,
+	draft: KitchenRecipeChanges
+): Promise<{ number: number } | 'missing' | 'unavailable'> {
+	const recipe = await findOwnedRecipe(userId, recipeId);
+	if (!recipe) return 'missing';
+
+	const existingIndex = recipe.variations.findIndex((ref) => ref?._id.equals(draftId));
+	if (existingIndex >= 0) return { number: existingIndex + 1 };
+	if (!recipe.variations.some((ref) => ref?._id.equals(sourceId))) return 'missing';
+
+	const { variations, recipes } = await getCollections();
+	const source = await variations.findOne({ _id: sourceId, recipeId });
+	if (!source) return 'missing';
+
+	const catalog = await findExactIngredients([
+		...new Set(draft.ingredients.map(({ name }) => name))
+	]);
+	const ingredients: VariationIngredient[] = [];
+	for (const line of draft.ingredients) {
+		const ingredient = catalog.get(line.name.toLowerCase());
+		if (!ingredient) return 'unavailable';
+		ingredients.push({
+			ingredientId: ingredient._id,
+			unit: line.unit,
+			...(line.quantity > 0 && { quantity: line.quantity })
+		});
+	}
+
+	const doc: RecipeVariationDoc = {
+		...newVariationDoc(recipeId, name),
+		_id: draftId,
+		ingredients,
+		prep: nonBlank(draft.preparation),
+		steps: nonBlank(draft.procedure),
+		notes: draft.notes,
+		...(source.pictureKey && { pictureKey: source.pictureKey })
+	};
+	const { _id, ...fields } = doc;
+	await variations.updateOne({ _id, recipeId }, { $setOnInsert: fields }, { upsert: true });
+	const saved = await variations.findOne({ _id, recipeId }, { projection: { name: 1 } });
+	if (!saved) return 'missing';
+
+	const owner = { _id: recipeId, authorId: recipe.authorId };
+	const updated = await recipes.findOneAndUpdate(
+		{ ...owner, 'variations._id': { $ne: draftId } },
+		{ $push: { variations: { _id: draftId, name: saved.name } }, $set: { updatedAt: new Date() } },
+		{ returnDocument: 'after', projection: { variations: 1 } }
+	);
+	const parent = updated ?? (await recipes.findOne(owner, { projection: { variations: 1 } }));
+	if (!parent) {
+		await variations.deleteOne({ _id, recipeId });
+		return 'missing';
+	}
+	const index = parent.variations.findIndex((ref) => ref?._id.equals(draftId));
+	return index === -1 ? 'missing' : { number: index + 1 };
+}
+
 function nonBlank(items: string[]): string[] {
 	return items.filter((item) => item.trim());
 }
@@ -153,7 +248,7 @@ export async function variationFields(patch: VariationPatch): Promise<Partial<Re
 
 	if (patch.name !== undefined) set.name = patch.name;
 	if (patch.notes !== undefined) set.notes = patch.notes;
-	if (patch.image) set.pictureKey = patch.image;
+	if (patch.image) set.pictureKey = await storeImage(patch.image, 'recipes');
 	if (patch.preparation !== undefined) set.prep = nonBlank(patch.preparation);
 	if (patch.procedure !== undefined) set.steps = nonBlank(patch.procedure);
 	if (patch.nutrition && Object.values(patch.nutrition).some((value) => value !== null)) {

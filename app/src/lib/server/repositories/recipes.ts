@@ -5,14 +5,14 @@ import { toRecipeData } from '#lib/server/db/mappers.ts';
 import type { RecipeDoc } from '#lib/server/db/schema.ts';
 import type { Course, RecipeData, RecipePatch, VariationPatch } from '#lib/types/recipe.ts';
 import { authorIdOf, findOwnedRecipe } from './ownership.ts';
-import { newVariationDoc, publicNameOf, variationFields } from './variations.ts';
+import { newVariationDoc, variationFields } from './variations.ts';
 
 export async function getRecipe(userId: string, recipeId: ObjectId): Promise<RecipeData | null> {
 	const doc = await findOwnedRecipe(userId, recipeId);
 	return doc ? toRecipeData(doc) : null;
 }
 
-export async function listRecipes(userId: string): Promise<Pick<RecipeData, 'id' | 'title'>[]> {
+export async function listRecipes(userId: string, includeVariations = false) {
 	const authorId = authorIdOf(userId);
 	if (!authorId) return [];
 
@@ -20,8 +20,17 @@ export async function listRecipes(userId: string): Promise<Pick<RecipeData, 'id'
 	return recipes
 		.find({ authorId })
 		.sort({ updatedAt: -1, _id: -1 })
-		.project<Pick<RecipeDoc, '_id' | 'name'>>({ name: 1 })
-		.map(({ _id, name }) => ({ id: _id.toHexString(), title: name }))
+		.project<Pick<RecipeDoc, '_id' | 'name'> & Partial<Pick<RecipeDoc, 'variations'>>>({
+			name: 1,
+			...(includeVariations && { variations: 1 })
+		})
+		.map(({ _id, name, variations }) => ({
+			id: _id.toHexString(),
+			title: name,
+			variations: (variations ?? []).flatMap((ref) =>
+				ref ? [{ id: ref._id.toHexString(), title: ref.name }] : []
+			)
+		}))
 		.toArray();
 }
 
@@ -76,18 +85,25 @@ export async function updateRecipe(
 	if (patch.course !== undefined) set.course = patch.course;
 	if (patch.durationMinutes != null) set.durationMinutes = patch.durationMinutes;
 
-	const { recipes, variations } = await getCollections();
+	const { recipes } = await getCollections();
 	const result = await recipes.updateOne({ _id: recipeId, authorId }, { $set: set });
-	if (result.matchedCount !== 1) return false;
+	return result.matchedCount === 1;
+}
 
-	// Keep the name shown on Explore in step with a renamed recipe.
-	if (set.name !== undefined) {
-		await variations.updateMany(
-			{ recipeId, visibility: true },
-			{ $set: { publicName: publicNameOf(set.name) } }
-		);
-	}
-	return true;
+export async function setBestVariation(
+	userId: string,
+	recipeId: ObjectId,
+	variationId: ObjectId
+): Promise<boolean> {
+	const authorId = authorIdOf(userId);
+	if (!authorId) return false;
+
+	const { recipes } = await getCollections();
+	const result = await recipes.updateOne(
+		{ _id: recipeId, authorId, 'variations._id': variationId },
+		{ $set: { bestVariationId: variationId } }
+	);
+	return result.matchedCount === 1;
 }
 
 export async function deleteRecipe(userId: string, recipeId: ObjectId): Promise<boolean> {

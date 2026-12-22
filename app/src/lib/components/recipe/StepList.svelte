@@ -125,17 +125,18 @@
 		display: flex;
 		align-items: center;
 		gap: 10px;
-		height: calc(var(--line) * 2);
+		height: calc(var(--line) - 1px);
 		color: var(--muted);
 		font-size: 14px;
 	}
 
 	.add {
 		display: flex;
+		flex: none;
 		align-items: center;
 		justify-content: center;
-		width: 32px;
-		height: 32px;
+		width: 28px;
+		height: 28px;
 		padding: 0;
 		border: 1.5px solid var(--accent);
 		border-radius: 50%;

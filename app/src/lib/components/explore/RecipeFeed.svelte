@@ -1,39 +1,40 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import AppHeader from '#lib/components/layout/AppHeader.svelte';
+	import PageHeading from '#lib/components/layout/PageHeading.svelte';
 	import NotebookPage from '#lib/components/notebook/NotebookPage.svelte';
 	import { SAVED_LISTS } from '#lib/constants/saved.ts';
 	import type { ExploreCard as Card } from '#lib/types/explore.ts';
 	import type { SavedList } from '#lib/types/saved.ts';
-	import ExploreCard from './ExploreCard.svelte';
+	import RecipeCardGrid from './RecipeCardGrid.svelte';
 
 	interface Props {
 		user: { name: string; image: string | null };
-		eyebrow: string;
 		heading: string;
-		lede: string;
+		lede?: string;
 		cards: Card[];
 		collections?: readonly SavedList[];
 		showLike?: boolean;
 		intro?: Snippet;
+		cardActions?: Snippet<[Card]>;
 		empty: Snippet;
 	}
 
 	let {
 		user,
-		eyebrow,
 		heading,
 		lede,
 		cards,
 		collections = SAVED_LISTS,
 		showLike = true,
 		intro,
+		cardActions,
 		empty
 	}: Props = $props();
 </script>
 
 <svelte:head>
-	<title>{heading} · Recipe Tracker</title>
+	<title>{heading} · Yes, Chef!</title>
 </svelte:head>
 
 {#snippet header()}
@@ -43,20 +44,12 @@
 <div class="desk">
 	<NotebookPage {header} fill lined={false}>
 		<main>
-			<hgroup>
-				<p class="eyebrow">{eyebrow}</p>
-				<h1>{heading}</h1>
-				<p class="lede">{lede}</p>
-			</hgroup>
+			<PageHeading {heading} {lede} />
 
 			{@render intro?.()}
 
 			{#if cards.length}
-				<ul class="grid">
-					{#each cards as card (card.id)}
-						<li><ExploreCard {card} {collections} {showLike} /></li>
-					{/each}
-				</ul>
+				<RecipeCardGrid {cards} {collections} {showLike} {cardActions} />
 			{:else}
 				<div class="empty">
 					{@render empty()}
@@ -95,49 +88,6 @@
 		border-inline: 1px solid var(--margin-red);
 		content: '';
 		pointer-events: none;
-	}
-
-	hgroup {
-		margin-bottom: clamp(24px, 4vw, 40px);
-	}
-
-	.eyebrow {
-		margin: 0;
-		color: var(--ink-soft);
-		font-size: 13px;
-		font-weight: 600;
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
-	}
-
-	h1 {
-		margin: 2px 0 6px;
-		font-family: var(--font-display);
-		font-size: clamp(2rem, 4vw, 3rem);
-		font-weight: 600;
-	}
-
-	.lede {
-		margin: 0;
-		color: var(--muted);
-		font-size: clamp(1rem, 2vw, 1.125rem);
-	}
-
-	.grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
-		gap: clamp(20px, 2.5vw, 32px);
-		margin: 0;
-		padding: 4px 0 0;
-		list-style: none;
-	}
-
-	li {
-		display: flex;
-	}
-
-	li > :global(.card) {
-		flex: 1;
 	}
 
 	.empty {

@@ -92,7 +92,7 @@
 
 	.frame {
 		position: relative;
-		aspect-ratio: 16 / 10;
+		aspect-ratio: var(--photo-ratio);
 		overflow: hidden;
 		border: 10px solid #fff;
 		border-radius: 2px;
@@ -106,17 +106,16 @@
 	.md {
 		display: flex;
 		flex-direction: column;
-		min-height: 0;
+		flex-shrink: 0;
 	}
 
 	.md .frame {
-		flex: 0 1 auto;
-		min-height: 96px;
+		width: 100%;
+		height: clamp(140px, 28dvh, 320px);
+		aspect-ratio: var(--photo-ratio);
 	}
 
 	.sm .frame {
-		aspect-ratio: auto;
-		height: 112px;
 		border-width: 8px;
 	}
 
@@ -170,5 +169,18 @@
 		margin-top: 8px;
 		color: var(--danger);
 		font-size: 13px;
+	}
+
+	@media (min-width: 455px) and (max-width: 899px) {
+		.sm {
+			width: 75%;
+			max-width: 400px;
+			margin: 10px auto 12px;
+		}
+		.sm .frame {
+			width: 100%;
+			height: auto;
+			aspect-ratio: var(--photo-ratio);
+		}
 	}
 </style>

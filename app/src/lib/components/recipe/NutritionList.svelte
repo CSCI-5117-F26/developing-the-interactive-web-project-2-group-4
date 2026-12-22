@@ -11,16 +11,9 @@
 
 	const editor = getRecipeEditor();
 	const nutrition = $derived(editor.variation.nutrition);
-	const filled = $derived(NUTRIENTS.filter(({ key }) => nutrition[key] !== null).length);
 </script>
 
-<p class="note">
-	{#if editor.editing && filled > 0 && filled < NUTRIENTS.length}
-		Fill in all {NUTRIENTS.length} values to save them
-	{:else}
-		Per serving · stays the same when you change the batch size
-	{/if}
-</p>
+<p class="note">Per serving · enter any values you know</p>
 <div class="grid" style:--columns={columns}>
 	{#each NUTRIENTS as nutrient (nutrient.key)}
 		{@const value = nutrition[nutrient.key]}

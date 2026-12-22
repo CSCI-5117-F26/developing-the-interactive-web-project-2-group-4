@@ -9,9 +9,6 @@
 	list="favorites"
 	user={data.user}
 	cards={data.recipes}
-	eyebrow="My favorites"
 	heading="Flavourites"
-	lede="Recipes you starred, newest first."
 	icon="star"
-	emptyText="No favorites yet."
 />

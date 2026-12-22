@@ -45,8 +45,15 @@ export interface RecipeVariationDoc {
 export interface UserDoc {
 	_id: ObjectId;
 	name: string;
+	email?: string;
 	favorites?: ObjectId[];
 	tryLater?: ObjectId[];
+	firstName?: string;
+	lastName?: string;
+	phone?: string;
+	contactEmail?: string;
+	profilePictureKey?: string | null;
+	profileCompletedAt?: Date;
 }
 
 export interface IngredientDoc {

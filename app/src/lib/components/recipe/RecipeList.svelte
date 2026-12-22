@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick, type Snippet } from 'svelte';
 	import { ApiError } from '#lib/client/api.ts';
+	import { toasts } from '#lib/client/toast.svelte.ts';
 	import AppHeader from '#lib/components/layout/AppHeader.svelte';
 	import NotebookPage from '#lib/components/notebook/NotebookPage.svelte';
 	import EditToggle from '#lib/components/ui/EditToggle.svelte';
@@ -9,15 +10,36 @@
 
 	interface Props {
 		headingText: string;
+		intro?: string;
 		kind: 'recipe' | 'variation';
 		user: { name: string; image: string | null };
-		items: { id: string; title: string; href: string }[];
-		onrename: (id: string, title: string) => Promise<void>;
-		ondelete: (id: string) => Promise<void>;
-		footer: Snippet;
+		items: {
+			id: string;
+			title: string;
+			href?: string;
+			best?: boolean;
+			publicCount?: number;
+			publicName?: string | null;
+		}[];
+		onselect?: (id: string) => void;
+		onrename?: (id: string, title: string) => Promise<void>;
+		ondelete?: (id: string) => Promise<void>;
+		footer?: Snippet;
+		actions?: Snippet<[id: string, title: string]>;
 	}
 
-	let { headingText, kind, user, items, onrename, ondelete, footer }: Props = $props();
+	let {
+		headingText,
+		intro,
+		kind,
+		user,
+		items,
+		onselect,
+		onrename,
+		ondelete,
+		footer,
+		actions
+	}: Props = $props();
 	let renamedTitles = $state<Record<string, string>>({});
 	let editingId = $state<string | null>(null);
 	let title = $state('');
@@ -41,7 +63,7 @@
 	}
 
 	async function removeEntry() {
-		if (!deleteTarget || deleting) return;
+		if (!ondelete || !deleteTarget || deleting) return;
 		const { id } = deleteTarget;
 		deleting = true;
 		deleteError = '';
@@ -56,6 +78,7 @@
 			deleting = false;
 		}
 		deletedIds.push(id);
+		toasts.show(kind === 'recipe' ? 'recipeDeleted' : 'variationDeleted');
 		deleteDialog?.close();
 		await tick();
 		heading?.focus();
@@ -78,7 +101,7 @@
 	async function renameEntry(event?: SubmitEvent) {
 		event?.preventDefault();
 		const id = editingId;
-		if (!id || saving) return;
+		if (!onrename || !id || saving) return;
 
 		const newTitle = title.trim();
 		if (!newTitle) {
@@ -102,7 +125,7 @@
 </script>
 
 <svelte:head>
-	<title>{headingText} · Recipe Tracker</title>
+	<title>{headingText} · Yes, Chef!</title>
 </svelte:head>
 
 {#snippet header()}
@@ -113,6 +136,7 @@
 	<NotebookPage {header} fill lined={false}>
 		<main>
 			<h1 bind:this={heading} tabindex="-1">{headingText}</h1>
+			{#if intro}<p class="intro">{intro}</p>{/if}
 
 			{#if entries.length}
 				<ul>
@@ -150,24 +174,61 @@
 								</form>
 							{:else}
 								<div class="row">
-									<a href={item.href}>{currentTitle}</a>
-									<EditToggle
-										editing={false}
-										ontoggle={() => void startEditing(item.id, currentTitle)}
-										subject="title of {currentTitle}"
-										size="sm"
-										disabled={editingId !== null}
-									/>
-									<button
-										type="button"
-										class="trash"
-										aria-label="Delete {currentTitle}"
-										title="Delete {currentTitle}"
-										disabled={editingId !== null}
-										onclick={() => confirmDelete(item.id, currentTitle)}
-									>
-										<Icon name="trash" />
-									</button>
+									<div class="entry-title">
+										<div class="title-line">
+											{#if onselect}
+												<button
+													type="button"
+													class="select-entry"
+													aria-haspopup="dialog"
+													onclick={() => onselect(item.id)}
+												>
+													{currentTitle}
+												</button>
+											{:else}
+												<a href={item.href}>{currentTitle}</a>
+											{/if}
+											{#if item.best}
+												<span class="best-badge">
+													<Icon name="star" size={14} />
+													Best variation
+												</span>
+											{/if}
+											{#if item.publicCount}
+												<span class="public-badge">
+													<Icon name="globe" size={14} />
+													{kind === 'variation'
+														? 'Public'
+														: `${item.publicCount} public variation${item.publicCount === 1 ? '' : 's'}`}
+												</span>
+											{/if}
+										</div>
+										{#if item.publicCount && item.publicName && item.publicName !== currentTitle}
+											<p class="public-name">Posted as {item.publicName}</p>
+										{/if}
+									</div>
+									{#if onrename}
+										<EditToggle
+											editing={false}
+											ontoggle={() => void startEditing(item.id, currentTitle)}
+											subject="title of {currentTitle}"
+											size="sm"
+											disabled={editingId !== null}
+										/>
+									{/if}
+									{#if ondelete}
+										<button
+											type="button"
+											class="trash"
+											aria-label="Delete {currentTitle}"
+											title="Delete {currentTitle}"
+											disabled={editingId !== null}
+											onclick={() => confirmDelete(item.id, currentTitle)}
+										>
+											<Icon name="trash" />
+										</button>
+									{/if}
+									{@render actions?.(item.id, currentTitle)}
 								</div>
 							{/if}
 						</li>
@@ -177,9 +238,9 @@
 				<p class="empty">No {kind}s yet.</p>
 			{/if}
 
-			<footer>
-				{@render footer()}
-			</footer>
+			{#if footer}
+				<footer>{@render footer()}</footer>
+			{/if}
 		</main>
 	</NotebookPage>
 </div>
@@ -194,7 +255,7 @@
 >
 	<h2 id="delete-heading">Delete {kind}?</h2>
 	<p id="delete-description">
-		Delete “{deleteTarget?.title}”{kind === 'recipe' ? ' and all its variations' : ''}?
+		Toss “{deleteTarget?.title}”{kind === 'recipe' ? ' and all its variations' : ''} in the bin for good?
 	</p>
 	{#if deleteError}
 		<p class="error" role="alert">{deleteError}</p>
@@ -284,6 +345,72 @@
 		text-decoration: underline;
 	}
 
+	.intro {
+		margin: 0 0 16px;
+		color: var(--muted);
+	}
+
+	.select-entry {
+		width: 100%;
+		padding: 5px 6px;
+		border: 0;
+		border-radius: 6px;
+		background: transparent;
+		color: var(--ink);
+		font-size: clamp(1rem, 2.5vw, 1.25rem);
+		text-align: left;
+		overflow-wrap: anywhere;
+	}
+
+	.select-entry:hover {
+		background: var(--accent-soft);
+		color: var(--accent-strong);
+	}
+
+	.entry-title {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.title-line {
+		display: flex;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: 2px 6px;
+	}
+
+	.title-line a {
+		flex: none;
+		max-width: 100%;
+	}
+
+	.public-badge,
+	.best-badge {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		margin-left: 6px;
+		padding: 2px 7px;
+		border: 1px solid var(--accent-border);
+		border-radius: 999px;
+		color: var(--accent-strong);
+		font-size: 0.75rem;
+		font-weight: 600;
+	}
+
+	.best-badge {
+		border-color: var(--highlight-line);
+		background: var(--sticky-note);
+		color: var(--fold-ink);
+	}
+
+	.public-name {
+		margin: 2px 6px 0;
+		color: var(--muted);
+		font-size: 0.85rem;
+		overflow-wrap: anywhere;
+	}
+
 	.cancel {
 		padding: 4px;
 		border: 0;
@@ -366,7 +493,6 @@
 	}
 
 	footer {
-		--import-error-color: var(--danger);
 		display: flex;
 		margin-top: auto;
 		padding-top: 24px;
