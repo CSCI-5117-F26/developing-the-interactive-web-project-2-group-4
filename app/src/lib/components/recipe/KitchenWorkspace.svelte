@@ -4,6 +4,7 @@
 	import { tick } from 'svelte';
 	import { adjustKitchenRecipe, findKitchenSwaps, saveKitchenDraft } from '#lib/client/api.ts';
 	import AppHeader from '#lib/components/layout/AppHeader.svelte';
+	import NotebookPage from '#lib/components/notebook/NotebookPage.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { LIMITS } from '#lib/constants/recipe.ts';
 	import type {
@@ -244,226 +245,234 @@
 	<title>{recipe.title} · Kitchen</title>
 </svelte:head>
 
-<div class="kitchen">
-	<header class="topbar">
-		<a class="home-link" href="/home" aria-label="Home"><Icon name="home" /></a>
-		<AppHeader {user} />
-	</header>
-	<div class="masthead">
-		<div>
-			<p class="eyebrow">The Kitchen</p>
-			<h1>What’s cooking, chef?</h1>
-		</div>
-		<a href="/kitchen" class="import-link"><Icon name="back" size={16} /> Import a recipe</a>
-	</div>
-	<main>
-		<article>
-			<div class="recipe-heading">
-				<img class="pot" src={asset('kitchen-pot.png')} alt="" width="172" height="172" />
+{#snippet header()}
+	<AppHeader {user} />
+{/snippet}
+
+<div class="desk">
+	<NotebookPage {header} lined={false}>
+		<div class="kitchen">
+			<div class="masthead">
 				<div>
-					<h2>{recipe.title}</h2>
-					<p class="variation">{variation.name}</p>
-					<ul class="metadata" aria-label="Recipe details">
-						{#if recipe.cuisine}<li>{recipe.cuisine}</li>{/if}
-						<li>{recipe.course}</li>
-						{#if recipe.durationMinutes}<li>{recipe.durationMinutes} min</li>{/if}
-					</ul>
+					<p class="eyebrow">The Kitchen</p>
+					<h1>What’s cooking, chef?</h1>
 				</div>
+				<a href="/kitchen" class="import-link"><Icon name="back" size={16} /> Import a recipe</a>
 			</div>
-			{#if adjustedRecipe?.notes}
-				<section class="change-summary">
-					<h2 bind:this={changesHeading} tabindex="-1">What changed</h2>
-					<p>{adjustedRecipe.notes}</p>
-				</section>
-			{/if}
-
-			<section>
-				<h2 bind:this={ingredientsHeading} tabindex="-1">Ingredients</h2>
-				{#if ingredientRows.length}
-					<ol>
-						{#each ingredientRows as { index, displayed, changed } (index)}
-							{@const loading = swapLoading && swapIndex === index}
-							<li class:changed>
-								<div class="ingredient">
-									<span class="ingredient-info">
-										<span>{displayed.name}</span>
-										{#if displayed.quantity}
-											<span class="amount">
-												{displayAmount(displayed.quantity, displayed.unit)}
-											</span>
-										{/if}
-									</span>
-									{#if substitutions[index]}
-										<button
-											type="button"
-											class="chip"
-											disabled={busy}
-											aria-label="Undo swap for {displayed.name}"
-											onclick={() => {
-												delete substitutions[index];
-												saveId = undefined;
-												swapStatus = `Restored ${baseDraft.ingredients[index].name}.`;
-											}}
-										>
-											Undo
-										</button>
-									{/if}
-									<button
-										type="button"
-										class="chip"
-										aria-label={loading
-											? `Finding swaps for ${displayed.name}`
-											: `Find a swap for ${displayed.name}`}
-										aria-busy={loading}
-										disabled={busy}
-										onclick={() => loadSwaps(index)}
-									>
-										{#if loading}<span class="spinner" aria-hidden="true"></span>{/if}
-										{loading ? 'Finding swaps…' : 'Find a swap'}
-									</button>
-								</div>
-							</li>
-						{/each}
-					</ol>
-				{:else}
-					<p class="empty">No ingredients yet.</p>
-				{/if}
-				<p class="visually-hidden" role="status">{swapStatus}</p>
-				{#if swapError}<p class="error" role="alert">{swapError}</p>{/if}
-			</section>
-
-			{#each cookingSections as section (section.title)}
-				<section>
-					<h2>{section.title}</h2>
-					{#if section.steps.length}
-						<ol>
-							{#each section.steps as step}
-								<li class:changed={step.changed}>{step.text}</li>
-							{/each}
-						</ol>
-					{:else}
-						<p class="empty">No {section.title.toLowerCase()} listed.</p>
+			<main>
+				<article>
+					<div class="recipe-heading">
+						<img class="pot" src={asset('kitchen-pot.png')} alt="" width="172" height="172" />
+						<div>
+							<h2>{recipe.title}</h2>
+							<p class="variation">{variation.name}</p>
+							<ul class="metadata" aria-label="Recipe details">
+								{#if recipe.cuisine}<li>{recipe.cuisine}</li>{/if}
+								<li>{recipe.course}</li>
+								{#if recipe.durationMinutes}<li>{recipe.durationMinutes} min</li>{/if}
+							</ul>
+						</div>
+					</div>
+					{#if adjustedRecipe?.notes}
+						<section class="change-summary">
+							<h2 bind:this={changesHeading} tabindex="-1">What changed</h2>
+							<p>{adjustedRecipe.notes}</p>
+						</section>
 					{/if}
-				</section>
-			{/each}
-		</article>
 
-		<aside class="taste" aria-labelledby="taste-heading">
-			<h2 id="taste-heading">Taste</h2>
-			<p>Slide a dial to adjust.</p>
-			<div class="dials">
-				{#each tastes as label, index (label)}
-					<label class="dial" style:--dial-color={dialColors[index]}>
-						<span class="knob" style:--angle={`${(taste[label] - neutral) * 25}deg`}>
-							<span class="indicator" aria-hidden="true"></span>
-							<input
-								type="range"
-								min="0"
-								max={multipliers.length - 1}
-								bind:value={taste[label]}
-								disabled={busy}
-								aria-label={label}
-								aria-valuetext={`${multipliers[taste[label]]} times`}
-							/>
-						</span>
-						<span>{label}</span>
-						<span class="reading">{multipliers[taste[label]]}×</span>
-					</label>
-				{/each}
-			</div>
-			<div class="chips" role="group" aria-label="Quick adjustments">
-				{#each presets as preset (preset.label)}
-					{@const index = multipliers.indexOf(preset.multiplier)}
-					<button
-						type="button"
-						class="chip"
-						disabled={busy}
-						aria-pressed={(preset.group === 'taste' ? taste[preset.key] : nutrition[preset.key]) ===
-							index}
-						onclick={() => {
-							if (preset.group === 'taste') {
-								taste[preset.key] = taste[preset.key] === index ? neutral : index;
-							} else {
-								nutrition[preset.key] = nutrition[preset.key] === index ? neutral : index;
-							}
-						}}
-					>
-						{preset.label}
-					</button>
-				{/each}
-			</div>
-		</aside>
+					<section>
+						<h2 bind:this={ingredientsHeading} tabindex="-1">Ingredients</h2>
+						{#if ingredientRows.length}
+							<ol>
+								{#each ingredientRows as { index, displayed, changed } (index)}
+									{@const loading = swapLoading && swapIndex === index}
+									<li class:changed>
+										<div class="ingredient">
+											<span class="ingredient-info">
+												<span>{displayed.name}</span>
+												{#if displayed.quantity}
+													<span class="amount">
+														{displayAmount(displayed.quantity, displayed.unit)}
+													</span>
+												{/if}
+											</span>
+											{#if substitutions[index]}
+												<button
+													type="button"
+													class="chip"
+													disabled={busy}
+													aria-label="Undo swap for {displayed.name}"
+													onclick={() => {
+														delete substitutions[index];
+														saveId = undefined;
+														swapStatus = `Restored ${baseDraft.ingredients[index].name}.`;
+													}}
+												>
+													Undo
+												</button>
+											{/if}
+											<button
+												type="button"
+												class="chip"
+												aria-label={loading
+													? `Finding swaps for ${displayed.name}`
+													: `Find a swap for ${displayed.name}`}
+												aria-busy={loading}
+												disabled={busy}
+												onclick={() => loadSwaps(index)}
+											>
+												{#if loading}<span class="spinner" aria-hidden="true"></span>{/if}
+												{loading ? 'Finding swaps…' : 'Find a swap'}
+											</button>
+										</div>
+									</li>
+								{/each}
+							</ol>
+						{:else}
+							<p class="empty">No ingredients yet.</p>
+						{/if}
+						<p class="visually-hidden" role="status">{swapStatus}</p>
+						{#if swapError}<p class="error" role="alert">{swapError}</p>{/if}
+					</section>
 
-		<form class="adjustments" onsubmit={modifyRecipe}>
-			<fieldset class="control-card">
-				<legend>Servings</legend>
-				<div class="counter">
-					<button
-						type="button"
-						aria-label="Decrease servings"
-						disabled={busy || servings <= 1}
-						onclick={() => servings--}
-					>
-						−
-					</button>
-					<output aria-label="Servings">{servings}</output>
-					<button
-						type="button"
-						aria-label="Increase servings"
-						disabled={busy || servings >= 99}
-						onclick={() => servings++}
-					>
-						+
-					</button>
-				</div>
-				<p class="hint">1 uses the original recipe quantities.</p>
-			</fieldset>
-
-			<fieldset class="control-card">
-				<legend>Nutrition targets</legend>
-				<div class="jars">
-					{#each nutrients as label, index (label)}
-						<label class="jar-control" style:--jar-color={jarColors[index]}>
-							<span class="jar" aria-hidden="true" style:--fill={`${15 + nutrition[label] * 7}%`}
-							></span>
-							<span>{label}</span>
-							<span class="reading">{multipliers[nutrition[label]]}×</span>
-							<input
-								type="range"
-								min="0"
-								max={multipliers.length - 1}
-								bind:value={nutrition[label]}
-								disabled={busy}
-								aria-label={label}
-								aria-valuetext={`${multipliers[nutrition[label]]} times`}
-							/>
-						</label>
+					{#each cookingSections as section (section.title)}
+						<section>
+							<h2>{section.title}</h2>
+							{#if section.steps.length}
+								<ol>
+									{#each section.steps as step}
+										<li class:changed={step.changed}>{step.text}</li>
+									{/each}
+								</ol>
+							{:else}
+								<p class="empty">No {section.title.toLowerCase()} listed.</p>
+							{/if}
+						</section>
 					{/each}
-				</div>
-			</fieldset>
+				</article>
 
-			<label class="instructions">
-				<span>Additional instructions</span>
-				<textarea bind:value={instructions} disabled={busy} rows="3" maxlength={LIMITS.notes}
-				></textarea>
-			</label>
-			<button type="submit" class="primary" disabled={busy}>
-				{generating ? 'Modifying…' : 'Modify recipe'}
-			</button>
-			<button
-				type="button"
-				class="chip save-button"
-				disabled={busy || !hasChanges}
-				onclick={openSave}
-			>
-				Save as new variation
-			</button>
-			<p class="hint" role="status">
-				{generating ? 'Modifying your recipe.' : adjustedRecipe ? 'Recipe updated.' : ''}
-			</p>
-			{#if generationError}<p class="error" role="alert">{generationError}</p>{/if}
-		</form>
-	</main>
+				<aside class="taste" aria-labelledby="taste-heading">
+					<h2 id="taste-heading">Taste</h2>
+					<p>Slide a dial to adjust.</p>
+					<div class="dials">
+						{#each tastes as label, index (label)}
+							<label class="dial" style:--dial-color={dialColors[index]}>
+								<span class="knob" style:--angle={`${(taste[label] - neutral) * 25}deg`}>
+									<span class="indicator" aria-hidden="true"></span>
+									<input
+										type="range"
+										min="0"
+										max={multipliers.length - 1}
+										bind:value={taste[label]}
+										disabled={busy}
+										aria-label={label}
+										aria-valuetext={`${multipliers[taste[label]]} times`}
+									/>
+								</span>
+								<span>{label}</span>
+								<span class="reading">{multipliers[taste[label]]}×</span>
+							</label>
+						{/each}
+					</div>
+					<div class="chips" role="group" aria-label="Quick adjustments">
+						{#each presets as preset (preset.label)}
+							{@const index = multipliers.indexOf(preset.multiplier)}
+							<button
+								type="button"
+								class="chip"
+								disabled={busy}
+								aria-pressed={(preset.group === 'taste'
+									? taste[preset.key]
+									: nutrition[preset.key]) === index}
+								onclick={() => {
+									if (preset.group === 'taste') {
+										taste[preset.key] = taste[preset.key] === index ? neutral : index;
+									} else {
+										nutrition[preset.key] = nutrition[preset.key] === index ? neutral : index;
+									}
+								}}
+							>
+								{preset.label}
+							</button>
+						{/each}
+					</div>
+				</aside>
+
+				<form class="adjustments" onsubmit={modifyRecipe}>
+					<fieldset class="control-card">
+						<legend>Servings</legend>
+						<div class="counter">
+							<button
+								type="button"
+								aria-label="Decrease servings"
+								disabled={busy || servings <= 1}
+								onclick={() => servings--}
+							>
+								−
+							</button>
+							<output aria-label="Servings">{servings}</output>
+							<button
+								type="button"
+								aria-label="Increase servings"
+								disabled={busy || servings >= 99}
+								onclick={() => servings++}
+							>
+								+
+							</button>
+						</div>
+						<p class="hint">1 uses the original recipe quantities.</p>
+					</fieldset>
+
+					<fieldset class="control-card">
+						<legend>Nutrition targets</legend>
+						<div class="jars">
+							{#each nutrients as label, index (label)}
+								<label class="jar-control" style:--jar-color={jarColors[index]}>
+									<span
+										class="jar"
+										aria-hidden="true"
+										style:--fill={`${15 + nutrition[label] * 7}%`}
+									></span>
+									<span>{label}</span>
+									<span class="reading">{multipliers[nutrition[label]]}×</span>
+									<input
+										type="range"
+										min="0"
+										max={multipliers.length - 1}
+										bind:value={nutrition[label]}
+										disabled={busy}
+										aria-label={label}
+										aria-valuetext={`${multipliers[nutrition[label]]} times`}
+									/>
+								</label>
+							{/each}
+						</div>
+					</fieldset>
+
+					<label class="instructions">
+						<span>Additional instructions</span>
+						<textarea bind:value={instructions} disabled={busy} rows="3" maxlength={LIMITS.notes}
+						></textarea>
+					</label>
+					<button type="submit" class="primary" disabled={busy}>
+						{generating ? 'Modifying…' : 'Modify recipe'}
+					</button>
+					<button
+						type="button"
+						class="chip save-button"
+						disabled={busy || !hasChanges}
+						onclick={openSave}
+					>
+						Save as new variation
+					</button>
+					<p class="hint" role="status">
+						{generating ? 'Modifying your recipe.' : adjustedRecipe ? 'Recipe updated.' : ''}
+					</p>
+					{#if generationError}<p class="error" role="alert">{generationError}</p>{/if}
+				</form>
+			</main>
+		</div>
+	</NotebookPage>
 </div>
 
 <dialog bind:this={swapDialog} aria-labelledby="swaps-title">
@@ -510,15 +519,35 @@
 </dialog>
 
 <style>
-	.kitchen {
-		max-width: 1600px;
+	.desk {
+		display: flex;
+		flex-direction: column;
 		min-height: 100dvh;
-		margin-inline: auto;
-		padding: 16px clamp(16px, 4vw, 64px) 40px;
-		background: var(--paper);
+		padding: 10px 16px 16px 10px;
 	}
 
-	.topbar,
+	.desk > :global(.page) {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+	}
+
+	.kitchen {
+		position: relative;
+		flex: 1;
+		padding: clamp(22px, 4vw, 52px) clamp(12px, 3vw, 48px) 40px clamp(24px, 4vw, 64px);
+	}
+
+	.kitchen::before {
+		position: absolute;
+		inset-block: 0;
+		left: clamp(10px, 2.1vw, 34px);
+		width: 3px;
+		border-inline: 1px solid var(--margin-red);
+		content: '';
+		pointer-events: none;
+	}
+
 	.masthead {
 		display: flex;
 		align-items: center;
@@ -526,12 +555,14 @@
 	}
 
 	.masthead {
+		display: flex;
+		align-items: center;
 		justify-content: space-between;
 		flex-wrap: wrap;
-		margin: clamp(22px, 4vw, 52px) 0 24px;
+		gap: 16px;
+		margin-bottom: 24px;
 	}
 
-	.home-link,
 	.import-link {
 		display: inline-flex;
 		flex: none;
@@ -539,13 +570,6 @@
 		gap: 6px;
 		color: var(--accent-strong);
 		text-decoration: none;
-	}
-
-	.home-link {
-		padding: 8px;
-	}
-
-	.import-link {
 		padding: 9px 14px;
 		border: 1px solid var(--accent-border);
 		border-radius: 999px;
