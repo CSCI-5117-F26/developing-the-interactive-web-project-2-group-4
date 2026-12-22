@@ -104,19 +104,18 @@
 	}
 
 	.md {
-		container-type: size;
-		flex: 0 1 calc(100cqi * 3 / 4 + 24px);
-		min-height: 120px;
+		display: flex;
+		flex: 0 1 auto;
+		flex-direction: column;
+		min-height: 0;
 	}
 
 	.md .frame {
-		width: min(100%, calc((100cqh - 24px) * 4 / 3));
-		margin-inline: auto;
+		flex: 0 1 auto;
+		min-height: 220px;
 	}
 
 	.sm .frame {
-		width: min(100%, 260px);
-		margin-inline: auto;
 		border-width: 8px;
 	}
 
