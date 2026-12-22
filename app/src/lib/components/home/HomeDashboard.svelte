@@ -1,7 +1,6 @@
 <script lang="ts">
 	import SearchBar from '#lib/components/layout/SearchBar.svelte';
 	import { COOKBOOKS, FEATURED_COOKBOOK } from '#lib/constants/home.ts';
-	import AddRecipeMenu from './AddRecipeMenu.svelte';
 	import CookbookCard from './CookbookCard.svelte';
 	import HomeHeader from './HomeHeader.svelte';
 
@@ -22,11 +21,7 @@
 		</section>
 
 		<section class="shelf" aria-label="Your cookbooks">
-			<CookbookCard cookbook={FEATURED_COOKBOOK} featured>
-				{#snippet actions()}
-					<AddRecipeMenu />
-				{/snippet}
-			</CookbookCard>
+			<CookbookCard cookbook={FEATURED_COOKBOOK} featured />
 
 			{#each COOKBOOKS as cookbook (cookbook.id)}
 				<CookbookCard {cookbook} />
