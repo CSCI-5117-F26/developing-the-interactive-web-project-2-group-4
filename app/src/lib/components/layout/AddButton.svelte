@@ -49,7 +49,16 @@
 	afterNavigate(() => {
 		open = false;
 		error = '';
+		importing = false;
 	});
+
+	function handlePageShow(event: PageTransitionEvent) {
+		if (!event.persisted) return;
+		open = false;
+		busy = false;
+		importing = false;
+		error = '';
+	}
 
 	function handleWindowClick(event: MouseEvent) {
 		if (open && root && !root.contains(event.target as Node)) open = false;
@@ -105,7 +114,7 @@
 	}
 </script>
 
-<svelte:window onclick={handleWindowClick} onkeydown={handleKeydown} />
+<svelte:window onclick={handleWindowClick} onkeydown={handleKeydown} onpageshow={handlePageShow} />
 
 {#if importing}
 	<LoadingScreen title={LOADING_TEXT.photo} />
