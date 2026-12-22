@@ -20,7 +20,6 @@
 					id="forklore-heading"
 					icon="notes"
 					title="Forklore"
-					caption="Your recipes"
 					count={data.recipes.length}
 				/>
 				{#if data.recipes.length}
@@ -44,7 +43,6 @@
 				id="explore-heading"
 				icon="compass"
 				title="Explore"
-				caption="Shared by the SpoonFeed community"
 				count={data.posts.length}
 			/>
 		{/if}
@@ -53,7 +51,6 @@
 	{#snippet empty()}
 		{#if data.query}
 			<p>Nothing cooking for “{data.query}” yet.</p>
-			<p class="hint">Try a shorter word or a cuisine, like “Thai”.</p>
 		{:else}
 			<Icon name="search" size={40} strokeWidth={1.5} />
 			<p>Search your recipes and SpoonFeed.</p>
