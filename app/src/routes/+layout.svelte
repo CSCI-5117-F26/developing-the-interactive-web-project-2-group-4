@@ -1,5 +1,6 @@
 <script lang="ts">
 	import favicon from '#lib/assets/favicon.svg';
+	import Toaster from '#lib/components/ui/Toaster.svelte';
 	import '#lib/styles/global.css';
 	import type { LayoutProps } from './$types';
 
@@ -11,3 +12,5 @@
 </svelte:head>
 
 {@render children()}
+
+<Toaster />
