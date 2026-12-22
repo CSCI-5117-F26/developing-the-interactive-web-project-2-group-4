@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick, type Snippet } from 'svelte';
 	import { ApiError } from '#lib/client/api.ts';
+	import { toasts } from '#lib/client/toast.svelte.ts';
 	import AppHeader from '#lib/components/layout/AppHeader.svelte';
 	import NotebookPage from '#lib/components/notebook/NotebookPage.svelte';
 	import EditToggle from '#lib/components/ui/EditToggle.svelte';
@@ -64,6 +65,7 @@
 			deleting = false;
 		}
 		deletedIds.push(id);
+		toasts.show(kind === 'recipe' ? 'recipeDeleted' : 'variationDeleted');
 		deleteDialog?.close();
 		await tick();
 		heading?.focus();
@@ -228,7 +230,8 @@
 >
 	<h2 id="delete-heading">Delete {kind}?</h2>
 	<p id="delete-description">
-		Delete “{deleteTarget?.title}”{kind === 'recipe' ? ' and all its variations' : ''}?
+		Toss “{deleteTarget?.title}”{kind === 'recipe' ? ' and all its variations' : ''} in the bin for
+		good?
 	</p>
 	{#if deleteError}
 		<p class="error" role="alert">{deleteError}</p>
@@ -444,7 +447,6 @@
 	}
 
 	footer {
-		--import-error-color: var(--danger);
 		display: flex;
 		margin-top: auto;
 		padding-top: 24px;

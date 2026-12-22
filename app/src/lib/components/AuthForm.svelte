@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import { authClient } from '#lib/auth-client.js';
+	import { toasts } from '#lib/client/toast.svelte.ts';
 
 	let creatingAccount = $state(false);
 	let pending = $state(false);
@@ -31,6 +32,7 @@
 				return;
 			}
 
+			toasts.show(creatingAccount ? 'signedUp' : 'signedIn');
 			await invalidateAll();
 		} catch {
 			errorMessage = 'Something went wrong. Please try again.';
