@@ -1,18 +1,50 @@
 <script lang="ts">
 	import ProfileButton from './ProfileButton.svelte';
 	import SearchBar from './SearchBar.svelte';
+	import { invalidateAll } from '$app/navigation';
+	import { authClient } from '#lib/auth-client.js';
+	import { toasts } from '#lib/client/toast.svelte.ts';
 
 	interface Props {
 		user: { name: string; image: string | null };
 	}
 
 	let { user }: Props = $props();
+	let signingOut = $state(false);
+	let signOutError = $state('');
+
+	async function signOut() {
+		signingOut = true;
+		signOutError = '';
+
+		try {
+			const { error } = await authClient.signOut();
+
+			if (error) {
+				signOutError = error.message || 'Could not sign out. Please try again.';
+				return;
+			}
+
+			toasts.show('signedOut');
+			await invalidateAll();
+		} catch {
+			signOutError = 'Could not sign out. Please try again.';
+		} finally {
+			signingOut = false;
+		}
+	}
 </script>
 
 <a class="brand" href="/home">Yes, Chef!</a>
 
 <SearchBar />
-<ProfileButton name={user.name} image={user.image} />
+<div class="account">
+	<button type="button" onclick={signOut} disabled={signingOut}>
+		{signingOut ? 'Signing out…' : 'Sign out'}
+	</button>
+	<ProfileButton name={user.name} image={user.image} />
+</div>
+{#if signOutError}<p role="alert">{signOutError}</p>{/if}
 
 <style>
 	.brand {
@@ -27,10 +59,45 @@
 		color: var(--accent);
 	}
 
+	.account {
+		display: flex;
+		align-items: center;
+		gap: 24px;
+	}
+
+	button {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--ink-soft);
+		font-size: 16px;
+		font-weight: 500;
+	}
+
+	button:hover {
+		color: var(--accent-strong);
+	}
+
+	button:disabled {
+		cursor: default;
+		opacity: 0.6;
+	}
+
+	p {
+		margin: 0;
+		padding: 0 clamp(20px, 4vw, 64px) 12px;
+		color: var(--danger);
+		text-align: right;
+	}
+
 	@media (max-width: 899px) {
 		.brand {
 			font-size: 20px;
 			flex-basis: 100%;
+		}
+
+		.account {
+			gap: 12px;
 		}
 	}
 </style>
