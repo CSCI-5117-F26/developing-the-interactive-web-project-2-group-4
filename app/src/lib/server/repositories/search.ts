@@ -64,7 +64,7 @@ export async function suggestRecipes(userId: string, query: string): Promise<Sea
 		kind: 'recipe' as const,
 		id: recipe.id,
 		title: recipe.title,
-		detail: recipe.cuisine ? `Forklore · ${recipe.cuisine}` : 'Forklore'
+		detail: recipe.cuisine
 	}));
 	const others = [...posts]
 		.sort(byRelevance(needle))
@@ -73,7 +73,7 @@ export async function suggestRecipes(userId: string, query: string): Promise<Sea
 			kind: 'post' as const,
 			id: post.id,
 			title: post.title,
-			detail: post.cuisine ? `SpoonFeed · ${post.cuisine}` : 'SpoonFeed'
+			detail: post.cuisine
 		}));
 	return [...mine, ...others];
 }

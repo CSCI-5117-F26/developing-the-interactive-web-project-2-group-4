@@ -5,9 +5,11 @@
 	import { ApiError, saveProfile, setPosted } from '#lib/client/api.ts';
 	import RecipeCardGrid from '#lib/components/explore/RecipeCardGrid.svelte';
 	import AppHeader from '#lib/components/layout/AppHeader.svelte';
+	import PageHeading from '#lib/components/layout/PageHeading.svelte';
 	import ProfilePicture from '#lib/components/layout/ProfilePicture.svelte';
 	import NotebookPage from '#lib/components/notebook/NotebookPage.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import SectionHeading from '#lib/components/ui/SectionHeading.svelte';
 	import type { ExploreCard } from '#lib/types/explore.ts';
 	import type { ProfileFields } from '#lib/types/profile.ts';
 	import type { PageProps } from './$types';
@@ -23,7 +25,6 @@
 
 	const fullName = $derived(`${data.profile.firstName} ${data.profile.lastName}`.trim());
 
-	// ── Editing the profile ────────────────────────────────────────────────
 	let editing = $state(false);
 	let saving = $state(false);
 	let draft = $state<ProfileFields>({ firstName: '', lastName: '', email: '', phone: '' });
@@ -69,7 +70,6 @@
 		}
 	}
 
-	// ── Removing posts ─────────────────────────────────────────────────────
 	const removed = new SvelteSet<string>();
 	let removing = $state<string | null>(null);
 	let postError = $state('');
@@ -119,32 +119,33 @@
 		<main>
 			<p class="visually-hidden" role="status">{status}</p>
 
-			<section class="profile" aria-labelledby="profile-heading">
-				<ProfilePicture src={data.profile.profilePicture ?? data.user.image} />
+			<PageHeading
+				eyebrow="My profile"
+				heading={fullName || 'My profile'}
+				lede="Your details and the recipes you’ve shared on SpoonFeed."
+			/>
 
-				<form class="info" onsubmit={save}>
-					<div class="title-row">
-						<hgroup>
-							<p class="eyebrow">My profile</p>
-							<h1 id="profile-heading">{fullName}</h1>
-						</hgroup>
-
+			<section class="group" aria-labelledby="details-heading">
+				<SectionHeading id="details-heading" icon="user" title="My details">
+					{#snippet actions()}
 						{#if editing}
-							<div class="form-actions">
-								<button type="button" class="ghost" onclick={cancelEditing} disabled={saving}>
-									Cancel
-								</button>
-								<button type="submit" class="primary" disabled={saving}>
-									<Icon name="check" size={18} />
-									{saving ? 'Saving…' : 'Save'}
-								</button>
-							</div>
+							<button type="button" class="ghost" onclick={cancelEditing} disabled={saving}>
+								Cancel
+							</button>
+							<button type="submit" form="profile-form" class="primary" disabled={saving}>
+								<Icon name="check" size={18} />
+								{saving ? 'Saving…' : 'Save'}
+							</button>
 						{:else}
 							<button type="button" class="ghost" onclick={startEditing}>
 								<Icon name="pencil" size={18} /> Edit profile
 							</button>
 						{/if}
-					</div>
+					{/snippet}
+				</SectionHeading>
+
+				<form id="profile-form" class="details" onsubmit={save}>
+					<ProfilePicture src={data.profile.profilePicture ?? data.user.image} />
 
 					<div class="fields">
 						{#each FIELDS as field (field.key)}
@@ -178,22 +179,22 @@
 							{/if}
 						{/each}
 					</div>
-
-					{#if editError}
-						<p class="error" role="alert">{editError}</p>
-					{/if}
 				</form>
+
+				{#if editError}
+					<p class="error" role="alert">{editError}</p>
+				{/if}
 			</section>
 
 			<section class="posted" aria-labelledby="posted-heading">
-				<hgroup>
-					<h2 id="posted-heading">My posted recipes</h2>
-					<p class="lede">
-						{posted.length === 1
-							? '1 recipe shared with the community.'
-							: `${posted.length} recipes shared with the community.`}
-					</p>
-				</hgroup>
+				<SectionHeading
+					id="posted-heading"
+					icon="compass"
+					title="Posted on SpoonFeed"
+					caption="Recipes you’ve shared with the community"
+					count={posted.length}
+					countNoun="recipe"
+				/>
 
 				{#if postError}
 					<p class="error" role="alert">{postError}</p>
@@ -238,9 +239,7 @@
 		display: flex;
 		flex: 1;
 		flex-direction: column;
-		gap: clamp(16px, 3vh, 32px);
-		padding: clamp(16px, 3vh, 32px) clamp(16px, 5vw, 64px) clamp(16px, 3vh, 40px)
-			clamp(38px, 7vw, 94px);
+		padding: clamp(18px, 4vw, 42px) clamp(16px, 5vw, 64px) 40px clamp(38px, 7vw, 94px);
 	}
 
 	main::before {
@@ -253,56 +252,22 @@
 		pointer-events: none;
 	}
 
-	/* ── Profile details ── */
+	.group {
+		margin-bottom: clamp(28px, 4vw, 44px);
+	}
 
-	.profile {
+	.details {
 		display: flex;
 		align-items: flex-start;
 		gap: clamp(16px, 2.5vw, 28px);
 	}
 
-	.info {
-		display: grid;
-		flex: 1;
-		gap: 14px;
-		min-width: 0;
-	}
-
-	.title-row {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		justify-content: space-between;
-		gap: 12px;
-	}
-
-	hgroup {
-		min-width: 0;
-		margin: 0;
-	}
-
-	.eyebrow {
-		margin: 0;
-		color: var(--ink-soft);
-		font-size: 13px;
-		font-weight: 600;
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
-	}
-
-	h1 {
-		margin: 2px 0 0;
-		font-family: var(--font-display);
-		font-size: clamp(1.75rem, 3vw, 2.5rem);
-		font-weight: 600;
-		line-height: 1.1;
-		overflow-wrap: anywhere;
-	}
-
 	.fields {
 		display: grid;
+		flex: 1;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
 		gap: 12px;
+		min-width: 0;
 	}
 
 	.field {
@@ -311,9 +276,10 @@
 		gap: 2px;
 		min-width: 0;
 		padding: 10px 14px;
-		border: 1px solid var(--accent-border);
-		border-radius: 10px;
+		border: 1px solid var(--border);
+		border-radius: 12px;
 		background: var(--paper-raised);
+		box-shadow: 0 2px 6px rgb(60 45 20 / 8%);
 	}
 
 	.field.editing {
@@ -361,11 +327,6 @@
 		outline-offset: 1px;
 	}
 
-	.form-actions {
-		display: flex;
-		gap: 10px;
-	}
-
 	.ghost,
 	.primary {
 		display: inline-flex;
@@ -390,13 +351,13 @@
 	}
 
 	.primary {
-		border: 1px solid var(--accent);
-		background: var(--accent);
+		border: 1px solid var(--accent-strong);
+		background: var(--accent-strong);
 		color: white;
 	}
 
 	.primary:hover {
-		background: var(--accent-strong);
+		background: var(--accent);
 	}
 
 	button:disabled {
@@ -405,32 +366,19 @@
 	}
 
 	.error {
-		margin: 0;
+		margin: 12px 0 0;
 		color: var(--danger);
 		white-space: pre-line;
 	}
-
-	/* ── Posted recipes ── */
 
 	.posted {
 		display: flex;
 		flex: 1;
 		flex-direction: column;
-		gap: clamp(10px, 2vh, 16px);
-		padding-top: clamp(14px, 2.5vh, 28px);
-		border-top: 1px solid var(--border);
 	}
 
-	h2 {
-		margin: 0 0 2px;
-		font-family: var(--font-display);
-		font-size: clamp(1.4rem, 2.5vw, 1.75rem);
-		font-weight: 600;
-	}
-
-	.lede {
-		margin: 0;
-		color: var(--muted);
+	.posted .error {
+		margin: 0 0 12px;
 	}
 
 	.remove-post {
@@ -488,12 +436,12 @@
 	}
 
 	@media (max-width: 599px) {
-		.profile {
+		.details {
 			flex-direction: column;
+			align-items: stretch;
 		}
 	}
 
-	/* On laptop-sized windows the page fits the window; only the posts scroll. */
 	@media (min-width: 700px) and (min-height: 560px) {
 		.desk {
 			height: 100dvh;
@@ -508,7 +456,6 @@
 		.posts {
 			flex: 1;
 			min-height: 0;
-			/* Room for card shadows and hover lift so the scroll area doesn't clip them. */
 			margin: -8px -16px -8px -8px;
 			padding: 8px 16px 16px 8px;
 			overflow-y: auto;
