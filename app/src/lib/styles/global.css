@@ -33,6 +33,8 @@
 	--font-display: 'Fraunces', Georgia, serif;
 	--font-body: 'Inter', system-ui, sans-serif;
 
+	--photo-ratio: 4 / 3;
+
 	--line: 36px;
 	--ruled-lines: repeating-linear-gradient(
 		to bottom,

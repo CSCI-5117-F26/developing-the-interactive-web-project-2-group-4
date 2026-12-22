@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import { ApiError, uploadProfilePicture } from '#lib/client/api.ts';
-	import { photoToDataUrl } from '#lib/client/image.ts';
+	import { cropPhoto } from '#lib/client/image.ts';
+	import { PHOTO_SIZES } from '#lib/constants/images.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 
 	let { src, inline = false }: { src: string | null; inline?: boolean } = $props();
@@ -19,7 +20,7 @@
 		busy = true;
 		problem = '';
 		try {
-			({ url: uploaded } = await uploadProfilePicture(await photoToDataUrl(file, 512)));
+			({ url: uploaded } = await uploadProfilePicture(await cropPhoto(file, PHOTO_SIZES.profile)));
 		} catch (cause) {
 			problem = cause instanceof ApiError ? cause.message : 'Could not use that photo.';
 			return;

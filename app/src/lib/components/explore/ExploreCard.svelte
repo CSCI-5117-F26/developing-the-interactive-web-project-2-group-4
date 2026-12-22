@@ -13,7 +13,6 @@
 		card: ExploreCard;
 		collections?: readonly SavedList[];
 		showLike?: boolean;
-		/** Extra buttons for the card's footer, placed at its far end. */
 		actions?: Snippet;
 	}
 
@@ -38,9 +37,6 @@
 	</div>
 
 	<div class="body">
-		<!-- <h2>
-			<a href={resolve('/(app)/explore/[variationId]', { variationId: card.id })}>{card.title}</a>
-		</h2> -->
 		<div class="title-row">
 			<h2>
 				<a href={resolve('/(app)/explore/[variationId]', { variationId: card.id })}>{card.title}</a>
@@ -121,7 +117,7 @@
 	.photo {
 		display: grid;
 		place-items: center;
-		aspect-ratio: 4 / 3;
+		aspect-ratio: var(--photo-ratio);
 		background: #f3ebe0;
 		color: var(--muted);
 	}
