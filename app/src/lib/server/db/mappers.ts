@@ -28,7 +28,7 @@ export function toVariationData(
 		name: doc.name,
 		image: imageSource(doc.pictureKey, `/api/variations/${doc._id.toHexString()}/image`),
 		notes: doc.notes ?? '',
-		nutrition: doc.nutritionalValue ? { ...doc.nutritionalValue } : emptyNutrition(),
+		nutrition: { ...emptyNutrition(), ...doc.nutritionalValue },
 		ingredients: (doc.ingredients ?? []).map((item, index) => {
 			const id = item.ingredientId.toHexString();
 			return {
