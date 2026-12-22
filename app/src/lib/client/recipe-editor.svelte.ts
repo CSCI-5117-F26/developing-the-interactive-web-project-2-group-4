@@ -32,9 +32,10 @@ export class RecipeEditor {
 		recipe: RecipeData,
 		variation: VariationData,
 		readonly draft = false,
-		readonly viewOnly = false
+		readonly viewOnly = false,
+		startEditing = false
 	) {
-		this.editing = draft;
+		this.editing = !viewOnly && (draft || startEditing);
 		this.recipe = $state(recipe);
 		this.variation = $state(variation);
 		this.#variationSaver = new Autosaver((patch) => saveVariation(this.variation.id, patch));

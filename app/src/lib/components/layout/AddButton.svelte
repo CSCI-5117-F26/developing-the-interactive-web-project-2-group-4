@@ -59,7 +59,7 @@
 		try {
 			const { url } = await createVariation(id);
 			toasts.show('variationAdded');
-			await goto(url);
+			await goto(`${url}?edit=1`);
 		} catch (err) {
 			error = err instanceof Error ? err.message : 'Could not add a variation.';
 		} finally {

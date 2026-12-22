@@ -5,7 +5,7 @@ import type { RecipeVariationDoc, VariationIngredient } from '#lib/server/db/sch
 import { storeImage } from '#lib/server/storage/images.ts';
 import type { KitchenRecipeChanges, VariationData, VariationPatch } from '#lib/types/recipe.ts';
 import { findExactIngredients, getIngredientNames, resolveIngredientIds } from './ingredients.ts';
-import { authorIdOf, findOwnedRecipe } from './ownership.ts';
+import { authorIdOf, findOwnedRecipe, getBestVariationRef } from './ownership.ts';
 
 export function newVariationDoc(recipeId: ObjectId, name: string): RecipeVariationDoc {
 	return {
@@ -145,15 +145,15 @@ export async function createVariation(
 	const number = recipe.variations.length + 1;
 	const doc = newVariationDoc(recipeId, `Variation ${number}`);
 
-	const sourceRef = copyFrom ? recipe.variations[copyFrom - 1] : undefined;
+	const sourceRef =
+		copyFrom === undefined ? getBestVariationRef(recipe) : recipe.variations[copyFrom - 1];
 	const source = sourceRef ? await variations.findOne({ _id: sourceRef._id, recipeId }) : null;
 	if (source) {
-		const { notes, pictureKey, prep, steps, ingredients, nutritionalValue } = source;
+		const { notes, prep, steps, ingredients, nutritionalValue } = source;
 		Object.assign(doc, { prep, steps, ingredients });
 		if (notes !== undefined) doc.notes = notes;
-		if (pictureKey !== undefined) doc.pictureKey = pictureKey;
 		if (nutritionalValue !== undefined) doc.nutritionalValue = nutritionalValue;
-		doc.name = `${source.name} (copy)`;
+		if (copyFrom !== undefined) doc.name = `${source.name} (copy)`;
 	}
 
 	await variations.insertOne(doc);

@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { requirePageUser } from '#lib/server/auth/guards.ts';
 import { toObjectId } from '#lib/server/http.ts';
-import { findOwnedRecipe } from '#lib/server/repositories/ownership.ts';
+import { findOwnedRecipe, getBestVariationRef } from '#lib/server/repositories/ownership.ts';
 import { getPostedVariationNames } from '#lib/server/repositories/variations.ts';
 import type { PageServerLoad } from './$types';
 
@@ -14,9 +14,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		recipe.variations.flatMap((ref) => (ref ? [ref._id] : []))
 	);
 
-	const bestVariation =
-		recipe.variations.find((ref) => ref && recipe.bestVariationId?.equals(ref._id)) ??
-		recipe.variations.find((ref) => ref !== null);
+	const bestVariation = getBestVariationRef(recipe);
 
 	return {
 		recipeId: params.recipeId,

@@ -11,6 +11,7 @@
 
 	interface Props {
 		draft?: boolean;
+		startEditing?: boolean;
 		viewOnly?: boolean;
 		actions?: Snippet;
 		toolbar?: Snippet;
@@ -24,12 +25,13 @@
 		variation,
 		user,
 		draft = false,
+		startEditing = false,
 		viewOnly = false,
 		actions,
 		toolbar
 	}: Props = $props();
 
-	const editor = untrack(() => new RecipeEditor(recipe, variation, draft, viewOnly));
+	const editor = untrack(() => new RecipeEditor(recipe, variation, draft, viewOnly, startEditing));
 	setRecipeEditor(editor);
 
 	const desktop = new MediaQuery(DESKTOP_QUERY, false);

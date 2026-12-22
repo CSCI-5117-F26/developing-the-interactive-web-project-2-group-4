@@ -15,3 +15,10 @@ export async function findOwnedRecipe(
 	const { recipes } = await getCollections();
 	return recipes.findOne({ _id: recipeId, authorId });
 }
+
+export function getBestVariationRef(recipe: Pick<RecipeDoc, 'variations' | 'bestVariationId'>) {
+	return (
+		recipe.variations.find((ref) => ref && recipe.bestVariationId?.equals(ref._id)) ??
+		recipe.variations.find((ref) => ref !== null)
+	);
+}
