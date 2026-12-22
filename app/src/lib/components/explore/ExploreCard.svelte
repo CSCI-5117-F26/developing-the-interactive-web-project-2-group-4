@@ -118,6 +118,7 @@
 		display: grid;
 		place-items: center;
 		aspect-ratio: var(--photo-ratio);
+		overflow: hidden;
 		background: #f3ebe0;
 		color: var(--muted);
 	}
