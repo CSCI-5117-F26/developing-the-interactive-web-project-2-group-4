@@ -108,10 +108,7 @@
 <svelte:window onclick={handleWindowClick} onkeydown={handleKeydown} />
 
 {#if importing}
-	<LoadingScreen
-		title={LOADING_TEXT.photo}
-		message={`We're reading your photo, saving the ${recipeId ? 'variation' : 'recipe'}, and opening it for you.`}
-	/>
+	<LoadingScreen title={LOADING_TEXT.photo} />
 {/if}
 
 {#if align}
