@@ -66,8 +66,9 @@
 		header {
 			gap: 10px;
 			min-height: 80px;
-			padding: 0 14px 0 calc(var(--corner) + 14px);
+			padding: 12px 14px 12px calc(var(--corner) + 14px);
 			border-radius: 0 12px 0 0;
+			flex-wrap: wrap;
 		}
 	}
 </style>

@@ -7,7 +7,7 @@
 </script>
 
 <svelte:head>
-	<title>{notFound ? 'Page not found' : 'Something went wrong'} · Recipe Tracker</title>
+	<title>{notFound ? 'Page not found' : 'Something went wrong'} · Yes, Chef!</title>
 </svelte:head>
 
 <main>

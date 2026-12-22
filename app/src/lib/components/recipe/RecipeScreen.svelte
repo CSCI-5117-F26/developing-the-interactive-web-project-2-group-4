@@ -49,7 +49,7 @@
 </script>
 
 <svelte:head>
-	<title>{editor.recipe.title || (editor.draft ? 'New recipe' : 'Recipe')} · Recipe Tracker</title>
+	<title>{editor.recipe.title || (editor.draft ? 'New recipe' : 'Recipe')} · Yes, Chef!</title>
 </svelte:head>
 
 <svelte:document onvisibilitychange={onVisibilityChange} />

@@ -112,7 +112,7 @@
 </script>
 
 <svelte:head>
-	<title>{headingText} · Recipe Tracker</title>
+	<title>{headingText} · Yes, Chef!</title>
 </svelte:head>
 
 {#snippet header()}
