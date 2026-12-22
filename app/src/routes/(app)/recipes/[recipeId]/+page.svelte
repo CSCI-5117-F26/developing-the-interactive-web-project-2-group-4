@@ -1,19 +1,11 @@
 <script lang="ts">
-	import { goto, invalidateAll } from '$app/navigation';
-	import {
-		createVariation,
-		deleteVariation,
-		saveBestVariation,
-		saveVariation
-	} from '#lib/client/api.ts';
+	import { invalidateAll } from '$app/navigation';
+	import { deleteVariation, saveBestVariation, saveVariation } from '#lib/client/api.ts';
 	import RecipeList from '#lib/components/recipe/RecipeList.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	let adding = $state(false);
-	let addError = $state('');
-
 	let choosingBest = $state(false);
 	let bestError = $state('');
 	const items = $derived(
@@ -34,20 +26,6 @@
 			bestError = error instanceof Error ? error.message : 'Could not set the best variation.';
 		} finally {
 			choosingBest = false;
-		}
-	}
-
-	async function addVariation() {
-		if (adding) return;
-		adding = true;
-		addError = '';
-		try {
-			const { url } = await createVariation(data.recipeId);
-			await goto(url);
-		} catch (error) {
-			addError = error instanceof Error ? error.message : 'Could not add a variation.';
-		} finally {
-			adding = false;
 		}
 	}
 </script>
@@ -79,16 +57,7 @@
 			</button>
 		{/snippet}
 		{#snippet footer()}
-			<div>
-				<button type="button" class="text-action" disabled={adding} onclick={addVariation}>
-					{adding ? 'Adding variation…' : 'Add variation'}
-					<Icon name="plus" size={18} />
-				</button>
-				{#if bestError}<p class="error" role="alert">{bestError}</p>{/if}
-				{#if addError}
-					<p class="error" role="alert">{addError}</p>
-				{/if}
-			</div>
+			{#if bestError}<p class="error" role="alert">{bestError}</p>{/if}
 		{/snippet}
 	</RecipeList>
 {/key}

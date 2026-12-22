@@ -444,7 +444,6 @@
 	}
 
 	footer {
-		--import-error-color: var(--danger);
 		display: flex;
 		margin-top: auto;
 		padding-top: 24px;
