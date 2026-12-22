@@ -5,6 +5,7 @@
 	import { searchSuggestions } from '#lib/client/api.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import type { SearchSuggestion } from '#lib/types/search.ts';
+	import { highlightTerms, searchTerms } from '#lib/utils/search.ts';
 	import { debounce } from '#lib/utils/timing.ts';
 
 	interface Props {
@@ -98,13 +99,7 @@
 			.filter((group) => group.items.length > 0)
 	);
 
-	function highlight(title: string) {
-		const needle = query.trim().toLowerCase();
-		const start = needle ? title.toLowerCase().indexOf(needle) : -1;
-		if (start < 0) return { before: title, match: '', after: '' };
-		const end = start + needle.length;
-		return { before: title.slice(0, start), match: title.slice(start, end), after: title.slice(end) };
-	}
+	const terms = $derived(searchTerms(query));
 </script>
 
 <form
@@ -161,7 +156,6 @@
 					</span>
 					<ul role="presentation">
 						{#each group.items as { suggestion, index } (suggestion.id)}
-							{@const title = highlight(suggestion.title)}
 							<li
 								id="{listId}-{index}"
 								role="option"
@@ -172,7 +166,11 @@
 								}}
 							>
 								<span class="text">
-									<span class="title">{title.before}<mark>{title.match}</mark>{title.after}</span>
+									<span class="title">
+										{#each highlightTerms(suggestion.title, terms) as piece, i (i)}
+											{#if piece.match}<mark>{piece.text}</mark>{:else}{piece.text}{/if}
+										{/each}
+									</span>
 									{#if suggestion.detail}<span class="detail">{suggestion.detail}</span>{/if}
 								</span>
 							</li>
