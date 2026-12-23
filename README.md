@@ -88,14 +88,99 @@ Users can search a recipe. Search results are displayed and they can click on an
 
 
 
-## Screenshots of Site (complete)
+## Screenshots of Site
 
-**[Add a screenshot of each key page](https://stackoverflow.com/questions/10189356/how-to-add-screenshot-to-readmes-in-github-repository)
-along with a very brief caption:**
+<!-- In the GitHub editor, replace each image comment with the corresponding screenshot by dragging the image into the editor. Keep the caption below it. -->
 
-![](https://media.giphy.com/media/o0vwzuFwCGAFO/giphy.gif)
+### 1. Welcome
 
+<!-- Insert Welcome screenshot here -->
 
+Sign in to Yes, Chef!
+
+### 2. Onboarding
+
+<!-- Insert Onboarding screenshot here -->
+
+Set up your profile before you start cooking.
+
+### 3. Home
+
+<!-- Insert Home screenshot here -->
+
+See your cooking activity at a glance.
+
+### 4. My Recipes
+
+<!-- Insert My Recipes screenshot here -->
+
+Browse your personal recipe collection.
+
+### 5. New Recipe
+
+<!-- Insert New Recipe screenshot here -->
+
+Add a recipe to your collection.
+
+### 6. Recipe Details
+
+<!-- Insert Recipe Details screenshot here -->
+
+Compare the versions of a recipe.
+
+### 7. Recipe Version
+
+<!-- Insert Recipe Version screenshot here -->
+
+Review the ingredients and steps for one version.
+
+### 8. Kitchen
+
+<!-- Insert Kitchen screenshot here -->
+
+Choose a recipe to work on or start from scratch.
+
+### 9. Kitchen Editor
+
+<!-- Insert Kitchen Editor screenshot here -->
+
+Adjust ingredients and instructions for a recipe version.
+
+### 10. Explore
+
+<!-- Insert Explore screenshot here -->
+
+Browse recipes shared by other cooks.
+
+### 11. Shared Recipe
+
+<!-- Insert Shared Recipe screenshot here -->
+
+View a shared recipe and save it for later.
+
+### 12. Search
+
+<!-- Insert Search screenshot here -->
+
+Find recipes that match your search.
+
+### 13. My Favorites
+
+<!-- Insert My Favorites screenshot here -->
+
+Revisit recipes you’ve liked.
+
+### 14. Try Later
+
+<!-- Insert Try Later screenshot here -->
+
+Keep track of recipes you want to try.
+
+### 15. Profile
+
+<!-- Insert Profile screenshot here -->
+
+View and update your profile.
 
 ## External Dependencies
 
