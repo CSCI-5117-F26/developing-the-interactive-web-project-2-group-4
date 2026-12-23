@@ -91,97 +91,77 @@ Users can search a recipe. Search results are displayed and they can click on an
 
 ## Screenshots of Site
 
-<!-- In the GitHub editor, replace each image comment with the corresponding screenshot by dragging the image into the editor. Keep the caption below it. -->
-
 ### 1. Welcome
-
-<!-- Insert Welcome screenshot here -->
 <img width="1710" height="982" alt="Screenshot 2026-12-23 at 1 47 59 PM" src="https://github.com/user-attachments/assets/1357f2ac-600a-48a1-b240-b7a2f84f1480" />
 
-
-Sign in to Yes, Chef!
+Sign in page
 
 ### 2. Onboarding
 
-<!-- Insert Onboarding screenshot here -->
-
-Set up your profile before you start cooking.
+<img width="1710" height="982" alt="Screenshot 2026-12-23 at 1 57 23 PM" src="https://github.com/user-attachments/assets/5f22d543-8751-49c3-bb53-4c55e2caefeb" />
+Setting up the profile
 
 ### 3. Home
 
-<!-- Insert Home screenshot here -->
-
-See your cooking activity at a glance.
+<img width="1710" height="982" alt="Screenshot 2026-12-23 at 1 43 15 PM" src="https://github.com/user-attachments/assets/ea08f5f4-4413-415a-a59f-92895f2a9b62" />
+Home Page of our website
 
 ### 4. My Recipes
 
-<!-- Insert My Recipes screenshot here -->
+<img width="1710" height="982" alt="Screenshot 2026-12-23 at 1 51 31 PM" src="https://github.com/user-attachments/assets/0a6c4e40-2d5e-4f80-8240-b485ef3ad77f" />
 
-Browse your personal recipe collection.
+My recipes page
 
 ### 5. New Recipe
+<img width="1710" height="982" alt="Screenshot 2026-12-23 at 1 56 38 PM" src="https://github.com/user-attachments/assets/9fcbf71f-9c6a-4e39-a70c-46815eeaab3a" />
 
-<!-- Insert New Recipe screenshot here -->
 
-Add a recipe to your collection.
+Add a new recipe.
 
 ### 6. Recipe Details
 
-<!-- Insert Recipe Details screenshot here -->
+<img width="1710" height="982" alt="Screenshot 2026-12-23 at 1 51 37 PM" src="https://github.com/user-attachments/assets/6ea6c037-4da5-4ada-a747-170eed6cb0d1" />
 
-Compare the versions of a recipe.
+
+
+This is the recipe page
 
 ### 7. Recipe Version
 
-<!-- Insert Recipe Version screenshot here -->
-
-Review the ingredients and steps for one version.
+<img width="1710" height="982" alt="Screenshot 2026-12-23 at 1 51 45 PM" src="https://github.com/user-attachments/assets/55912f43-0ef2-4bae-97dc-c780a159bf24" />
+Different variations of a recipe
 
 ### 8. Kitchen
 
-<!-- Insert Kitchen screenshot here -->
+<img width="1710" height="982" alt="Screenshot 2026-12-23 at 1 52 18 PM" src="https://github.com/user-attachments/assets/d6d85180-c589-462c-9319-47ce9016677b" />
 
-Choose a recipe to work on or start from scratch.
-
-### 9. Kitchen Editor
-
-<!-- Insert Kitchen Editor screenshot here -->
-
-Adjust ingredients and instructions for a recipe version.
+This is the kitchen where you can play around with your recipe
 
 ### 10. Explore
 
-<!-- Insert Explore screenshot here -->
+<img width="1710" height="982" alt="Screenshot 2026-12-23 at 1 52 26 PM" src="https://github.com/user-attachments/assets/371f8ffb-5f57-408c-9a0b-81b36b6b1d2a" />
+
 
 Browse recipes shared by other cooks.
 
-### 11. Shared Recipe
-
-<!-- Insert Shared Recipe screenshot here -->
-
-View a shared recipe and save it for later.
-
-### 12. Search
-
-<!-- Insert Search screenshot here -->
-
-Find recipes that match your search.
 
 ### 13. My Favorites
 
-<!-- Insert My Favorites screenshot here -->
+<img width="1710" height="982" alt="Screenshot 2026-12-23 at 1 51 52 PM" src="https://github.com/user-attachments/assets/34e83f84-a514-4bf5-a510-ee5e9b17d007" />
+
 
 Revisit recipes you’ve liked.
 
 ### 14. Try Later
+<img width="1710" height="982" alt="Screenshot 2026-12-23 at 1 51 58 PM" src="https://github.com/user-attachments/assets/be50ded6-5c89-462b-962e-503602a86495" />
 
-<!-- Insert Try Later screenshot here -->
 
 Keep track of recipes you want to try.
 
 ### 15. Profile
 
-<!-- Insert Profile screenshot here -->
+<img width="1710" height="982" alt="Screenshot 2026-12-23 at 1 56 46 PM" src="https://github.com/user-attachments/assets/7720d4c7-10f3-4f2c-938d-7f0183f98c41" />
+
 
 View and update your profile.
 
