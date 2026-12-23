@@ -1,3 +1,4 @@
+<img width="1710" height="982" alt="Screenshot 2026-12-23 at 1 47 59 PM" src="https://github.com/user-attachments/assets/5a0a36c3-52fc-485e-a1ce-bbf9d7888bcd" />
 # Module 2 Group Assignment
 
 CSCI 5117, Fall 2026, [assignment description](https://canvas.umn.edu/courses/579310/pages/project-2)
@@ -95,6 +96,8 @@ Users can search a recipe. Search results are displayed and they can click on an
 ### 1. Welcome
 
 <!-- Insert Welcome screenshot here -->
+<img width="1710" height="982" alt="Screenshot 2026-12-23 at 1 47 59 PM" src="https://github.com/user-attachments/assets/1357f2ac-600a-48a1-b240-b7a2f84f1480" />
+
 
 Sign in to Yes, Chef!
 
