@@ -6,11 +6,9 @@ import { findOwnedRecipe } from '#lib/server/repositories/ownership.ts';
 import { createVariation } from '#lib/server/repositories/variations.ts';
 import type { RequestHandler } from './$types';
 
-/** Reads a recipe photo and adds it to an existing recipe as a new variation. */
 export const POST: RequestHandler = async ({ locals, params, request }) => {
 	const user = requireApiUser(locals);
 	const recipeId = toObjectId(params.recipeId);
-	// Check ownership before the (slow, paid) photo extraction.
 	if (!(await findOwnedRecipe(user.id, recipeId))) error(404, 'Recipe not found');
 
 	const extracted = await extractRecipeFromUpload(request);

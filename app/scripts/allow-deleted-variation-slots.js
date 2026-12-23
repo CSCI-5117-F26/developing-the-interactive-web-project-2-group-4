@@ -1,6 +1,3 @@
-// Run in mongosh after selecting the app database.
-// load("app/scripts/allow-deleted-variation-slots.js")
-
 const collectionName = 'recipe';
 const [collection] = await db.getCollectionInfos({ name: collectionName });
 const validator = collection?.options?.validator;

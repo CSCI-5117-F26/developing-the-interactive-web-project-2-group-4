@@ -1,8 +1,4 @@
-// Run in mongosh from the project root after selecting MONGODB_DB.
-// load("app/scripts/expand-ingredients.js")
-// Each group uses practical recipe units, not conversion factors.
 const ingredientGroups = [
-	// Whole produce and countable aromatics.
 	[['pcs', 'g', 'kg'], `
 		artichokes|asparagus spears|avocados|baby potatoes|beets|bell peppers|broccoli heads|
 		Brussels sprouts|butternut squash|cabbage|cauliflower|celery stalks|chayote|
@@ -26,7 +22,6 @@ const ingredientGroups = [
 		fresh galangal|fresh turmeric|fresh horseradish|fresh wasabi|preserved lemons|
 		Castelvetrano olives|Kalamata olives|green olives|black olives
 	`],
-	// Leafy, chopped and small produce.
 	[['cup', 'g'], `
 		arugula|baby spinach|bok choy|broccoli florets|broccoli rabe|Brussels sprout leaves|
 		butter lettuce|collard greens|dandelion greens|escarole|frisée|green beans|kale|lacinato kale|
@@ -42,7 +37,6 @@ const ingredientGroups = [
 		pomegranate seeds|shredded coconut|dried apricots|dried cranberries|dried cherries|dried mango|
 		dried mulberries|golden raisins|goji berries|banana chips|candied ginger|candied orange peel
 	`],
-	// Fresh herbs and concentrated relishes.
 	[['cup', 'tbsp', 'g'], `
 		basil|Thai basil|holy basil|chives|dill|flat-leaf parsley|mint|spearmint|fresh oregano|
 		fresh rosemary|fresh sage|fresh tarragon|fresh thyme|marjoram leaves|sorrel|culantro|
@@ -51,7 +45,6 @@ const ingredientGroups = [
 		cranberry sauce|green tomato chutney|apple butter|harissa paste|Calabrian chili paste|
 		green curry paste|red curry paste|yellow curry paste|massaman curry paste|panang curry paste
 	`],
-	// Spices are measured by spoon or weight. Whole spices are listed separately below.
 	[['pinch', 'tsp', 'tbsp', 'g'], `
 		achiote powder|adobo seasoning|ajwain|allspice|amchur|ancho chili powder|anise seed|
 		asafoetida|Aleppo pepper|berbere|black cardamom powder|black mustard seeds|black salt|
@@ -73,7 +66,6 @@ const ingredientGroups = [
 		black cardamom pods|green cardamom pods|star anise|cinnamon sticks|whole cloves|
 		whole nutmeg|vanilla beans|dried bay leaves|dried juniper berries
 	`],
-	// Grains, noodles, baking staples, pulses and nuts.
 	[['cup', 'g', 'kg'], `
 		arborio rice|black rice|brown basmati rice|brown rice|carnaroli rice|glutinous rice|jasmine rice|
 		long-grain white rice|short-grain rice|sushi rice|wild rice|white rice|parboiled rice|
@@ -111,7 +103,6 @@ const ingredientGroups = [
 		xanthan gum|cream of tartar|malted milk powder|powdered milk|instant coffee|espresso powder|
 		matcha powder|carob powder|custard powder|sourdough starter|vital wheat gluten
 	`],
-	// Cooking fats, liquids and pourable pantry ingredients.
 	[['cup', 'tbsp', 'tsp', 'ml', 'l'], `
 		avocado oil|canola oil|corn oil|grapeseed oil|mustard oil|peanut oil|safflower oil|
 		sunflower oil|vegetable oil|extra-virgin olive oil|light olive oil|toasted sesame oil|
@@ -145,7 +136,6 @@ const ingredientGroups = [
 		yuzu kosho|wasabi paste|truffle paste|olive tapenade|white bean dip|baba ganoush|
 		applesauce|pumpkin purée|tomato purée|passata|sweetened condensed milk
 	`],
-	// Dairy, plant proteins, meats, poultry and seafood.
 	[['cup', 'tbsp', 'g'], `
 		cottage cheese|cream cheese|crème fraîche|labneh|mascarpone|ricotta|quark|
 		dairy-free yogurt|coconut yogurt|vegan sour cream|vegan butter|margarine|

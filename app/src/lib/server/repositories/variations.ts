@@ -96,7 +96,6 @@ export async function updateVariation(
 	return true;
 }
 
-/** Posts the variation to the Explore page, or takes it back down. Owner only. */
 export async function setVariationPosted(
 	userId: string,
 	variationId: ObjectId,
@@ -133,10 +132,6 @@ export async function deleteVariation(userId: string, variationId: ObjectId): Pr
 	return true;
 }
 
-/**
- * Adds a variation to the recipe. With `fields` it is filled from them (e.g. a photo import);
- * otherwise it copies variation `copyFrom`, or the best variation when that is not given.
- */
 export async function createVariation(
 	userId: string,
 	recipeId: ObjectId,

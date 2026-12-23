@@ -11,10 +11,8 @@ async function respond(locals: App.Locals, variationId: string, liked: boolean) 
 	return json(result);
 }
 
-/** Like a posted recipe. Idempotent: liking twice still counts once. */
 export const PUT: RequestHandler = ({ locals, params }) =>
 	respond(locals, params.variationId, true);
 
-/** Remove the viewer's like. Idempotent. */
 export const DELETE: RequestHandler = ({ locals, params }) =>
 	respond(locals, params.variationId, false);

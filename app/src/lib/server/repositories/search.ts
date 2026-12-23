@@ -9,13 +9,10 @@ export const MAX_QUERY_LENGTH = 80;
 
 const RESULT_LIMIT = 50;
 const SUGGESTION_LIMIT = 4;
-// Rows fetched before ranking. Ranking happens here, so fetch more than are shown.
 const CANDIDATE_LIMIT = 200;
 
-/** The searchable text of one result, from most to least telling. */
 interface Searchable {
 	title: string;
-	/** Other names it goes by: recipe and variation names, posted names. */
 	names: string[];
 	cuisine: string;
 	course: string;
@@ -25,10 +22,8 @@ interface Searchable {
 
 type Mode = 'all' | 'any';
 
-// Where each term may match, as MongoDB paths on the rows built below.
 const FIELDS = ['title', 'names', 'cuisine', 'course', 'ingredients'] as const;
 
-/** A `$match` stage: every term (or, with 'any', at least one) matches one of the fields. */
 function matchStage(terms: string[], mode: Mode): Document {
 	const clauses = terms.map((term) => {
 		const pattern = { $regex: termPattern(term), $options: 'i' };
@@ -37,10 +32,6 @@ function matchStage(terms: string[], mode: Mode): Document {
 	return { $match: mode === 'all' ? { $and: clauses } : { $or: clauses } };
 }
 
-/**
- * Orders results by how well they match: the whole query in the title first, then by how many
- * terms match and where (title, other names, cuisine, course, ingredients), then by likes.
- */
 function rank<T extends Searchable>(rows: T[], query: string, terms: string[]): T[] {
 	const phrase = foldText(query).trim();
 	const score = (row: T) => {
@@ -72,11 +63,6 @@ const matchesRow = (row: Searchable, term: string) =>
 		matchesTerm(text, term)
 	);
 
-/**
- * Runs a search needing every term. When nothing matches them all, settles for results matching
- * at least half of the terms, so one stray word does not empty the results but one common word
- * does not flood them either.
- */
 async function findRanked<T extends Searchable>(
 	query: string,
 	terms: string[],
@@ -92,7 +78,6 @@ async function findRanked<T extends Searchable>(
 	return rank(rows, query, terms);
 }
 
-// Ingredient names of a variation, looked up from its ingredient ids.
 const ingredientNamesLookup = (from: string) => ({
 	$lookup: {
 		from,
@@ -107,7 +92,6 @@ interface MyRecipeRow extends Searchable {
 	_id: ObjectId;
 }
 
-/** The viewer's own recipes (Forklore), matched on any of their variations. */
 async function findMyRecipes(me: ObjectId, query: string, terms: string[]): Promise<RecipeMatch[]> {
 	const { recipes, variations, ingredients } = await getCollections();
 	const find = (match: Document) =>
@@ -164,7 +148,6 @@ interface PostRow extends Searchable {
 	_id: ObjectId;
 }
 
-/** Posted variations by other people (SpoonFeed), best match first. */
 async function findOtherPostIds(me: ObjectId, query: string, terms: string[]): Promise<ObjectId[]> {
 	const { recipes, variations, ingredients } = await getCollections();
 	const find = (match: Document) =>
@@ -185,7 +168,6 @@ async function findOtherPostIds(me: ObjectId, query: string, terms: string[]): P
 				ingredientNamesLookup(ingredients.collectionName),
 				{
 					$project: {
-						// The card title: the posted name, else the recipe name (see explore.ts).
 						title: {
 							$let: {
 								vars: { posted: { $trim: { input: { $ifNull: ['$publicName', ''] } } } },
@@ -219,7 +201,6 @@ export async function searchRecipes(userId: string, query: string): Promise<Sear
 		findMyRecipes(me, query, terms),
 		findOtherPostIds(me, query, terms)
 	]);
-	// getExploreCards keeps the order of the ids it is given, so the ranking survives.
 	const posts = await getExploreCards(userId, postIds);
 	return { recipes, posts };
 }

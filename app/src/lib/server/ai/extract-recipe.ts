@@ -1,4 +1,3 @@
-
 import { GEMINI_API_KEY } from '$app/env/private';
 import { ApiError, GoogleGenAI, Type, type Schema } from '@google/genai';
 import { error } from '@sveltejs/kit';
@@ -106,7 +105,6 @@ async function generate(image: { mimeType: string; base64: string }): Promise<st
 		} catch (err) {
 			if (!isBusy(err) || attempt >= ATTEMPTS) throw err;
 			console.warn(`Gemini ${MODEL} busy (attempt ${attempt}/${ATTEMPTS}).`);
-			// Wait 1 s, then 2 s, before trying again.
 			await sleep(1000 * 2 ** (attempt - 1));
 		}
 	}

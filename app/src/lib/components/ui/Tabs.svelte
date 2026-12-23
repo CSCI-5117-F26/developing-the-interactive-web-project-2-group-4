@@ -75,7 +75,6 @@
 		font-weight: 600;
 	}
 
-	/* Grows to fill a flex-column parent, so a section inside can fill it too. */
 	.panel {
 		display: flex;
 		flex: 1;

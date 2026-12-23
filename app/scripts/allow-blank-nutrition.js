@@ -1,6 +1,3 @@
-// Run in mongosh after selecting the app database.
-// load("app/scripts/allow-blank-nutrition.js")
-
 const collectionName = 'recipevariations';
 const [collection] = await db.getCollectionInfos({ name: collectionName });
 const validator = collection?.options?.validator;

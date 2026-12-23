@@ -8,7 +8,6 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 	const user = requirePageUser(locals);
 	const [profile, saved] = await Promise.all([getProfile(user.id), getSavedIds(user.id)]);
 
-	// New users must fill in their profile before they can use the rest of the site.
 	if (!profile?.completed) redirect(303, '/onboarding');
 
 	return {

@@ -66,7 +66,6 @@ export async function storeImage(dataUrl: string, folder: 'profiles' | 'recipes'
 
 	const bytes = Buffer.from(match[2], 'base64');
 	const { mime, extension } = validateImage(bytes, match[1]);
-	// Immutable, content-based keys make retries safe and let copied variations share the photo.
 	const key = `${folder}/${createHash('sha256').update(bytes).digest('hex')}.${extension}`;
 	const s3 = r2();
 	try {

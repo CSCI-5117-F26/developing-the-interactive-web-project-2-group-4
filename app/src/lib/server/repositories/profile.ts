@@ -64,7 +64,6 @@ export async function saveProfile(userId: string, fields: ProfileFields): Promis
 				lastName: fields.lastName,
 				phone: fields.phone,
 				contactEmail: fields.email,
-				// Keep the display name used across the app in sync with the profile.
 				name: `${fields.firstName} ${fields.lastName}`
 			},
 			$min: { profileCompletedAt: now }

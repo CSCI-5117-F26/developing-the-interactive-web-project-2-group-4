@@ -7,10 +7,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const user = requirePageUser(locals);
 	const profile = await getProfile(user.id);
 
-	// Returning users who already filled in their details go straight to the app.
 	if (profile?.completed) redirect(303, '/home');
 
-	// Suggest a first/last name from the name entered when the account was created.
 	const [suggestedFirst = '', ...rest] = user.name.trim().split(/\s+/);
 
 	return {

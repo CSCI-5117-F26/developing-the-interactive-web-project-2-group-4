@@ -31,7 +31,6 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 	const variation = await getVariationByNumber(user.id, recipeId, index + 1);
 	if (!variation) error(404, 'Variation not found');
 
-	// Tabs loaded before the draft rollout still send the saved ingredient ID.
 	const draft = 'draft' in input ? input.draft : variation;
 	const ingredientIndex =
 		'ingredientId' in input

@@ -132,7 +132,6 @@ button {
 	cursor: default;
 }
 
-/* Read-only fields (editor off) can still take focus on click; don't make them look editable. */
 .field[readonly] {
 	caret-color: transparent;
 }

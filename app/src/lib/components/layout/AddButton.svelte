@@ -18,8 +18,6 @@
 		page.route.id?.startsWith('/(app)/recipes/[recipeId]') ? page.params.recipeId : undefined
 	);
 
-	// The button only appears on Forklore pages: the home page (where it sits in the Forklore card),
-	// My recipes, and inside a recipe. On notebook pages it sits centred on the red margin line.
 	const PAGES: Record<string, 'home' | 'list' | 'recipe'> = {
 		'/(app)/home': 'home',
 		'/(app)/recipes': 'list',
@@ -27,7 +25,6 @@
 		'/(app)/recipes/[recipeId]/[variation=variation]': 'recipe'
 	};
 	const align = $derived(PAGES[page.route.id ?? '']);
-	// Inside a recipe the menu adds variations to it; everywhere else it adds new recipes.
 	const options = $derived(recipeId ? ADD_VARIATION_OPTIONS : ADD_RECIPE_OPTIONS);
 
 	let open = $state(false);
@@ -174,7 +171,6 @@
 
 <style>
 	.add {
-		/* Horizontal centre of the button. By default it lines up with the home page's Forklore card. */
 		--center: calc(clamp(20px, 4vw, 64px) + 82px);
 		position: fixed;
 		bottom: calc(clamp(20px, 4vh, 56px) + clamp(16px, 2.5vh, 28px));
@@ -182,17 +178,14 @@
 		z-index: 50;
 	}
 
-	/* Margin line of the notebook list pages: desk padding (10px) + line offset + half its 3px width. */
 	.add.list {
 		--center: calc(10px + clamp(22px, 5vw, 68px) + 1.5px);
 	}
 
-	/* Margin line of the recipe page's left leaf (RecipeDesktopLayout). */
 	.add.recipe {
 		--center: calc(clamp(10px, 1vw, 16px) + 51.5px);
 	}
 
-	/* Below 900px the recipe page switches to RecipeMobileLayout, whose line sits at 10px + 22px. */
 	@media (max-width: 899px) {
 		.add.recipe {
 			--center: 33.5px;

@@ -1,5 +1,3 @@
-// Run in mongosh after selecting the database configured by MONGODB_DB.
-// load("app/scripts/seed-ingredients.js")
 const pantry = [
 	['all-purpose flour', ['cup', 'tbsp', 'g', 'kg']],
 	['almond flour', ['cup', 'tbsp', 'g']],

@@ -10,7 +10,6 @@
 		collections?: readonly SavedList[];
 		showLike?: boolean;
 		label?: string;
-		/** Extra footer buttons for each card. */
 		cardActions?: Snippet<[Card]>;
 	}
 

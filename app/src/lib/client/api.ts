@@ -96,7 +96,6 @@ export function importRecipeFromPhoto(photo: Blob): Promise<{ url: string }> {
 	return uploadRecipePhoto('/api/recipes/import', photo);
 }
 
-/** Reads a recipe photo and adds it to an existing recipe as a new variation. */
 export function importVariationFromPhoto(recipeId: string, photo: Blob): Promise<{ url: string }> {
 	return uploadRecipePhoto(`/api/recipes/${recipeId}/variations/import`, photo);
 }
