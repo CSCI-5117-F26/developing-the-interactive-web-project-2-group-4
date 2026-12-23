@@ -88,9 +88,7 @@ Users can search a recipe. Search results are displayed and they can click on an
 
 **Is there anything special we need to know in order to effectively test your app? (optional):**
 
-* ...
-
-
+Photo import and Kitchen suggestions require an internet connection and may take a few seconds. The suggested changes can vary between requests.
 
 ## Screenshots of Site
 
@@ -170,14 +168,5 @@ View and update your profile.
 
 ## External Dependencies
 
-**Document integrations with 3rd Party code or services here.
-Please do not document required libraries (e.g., VUE, Firebase, vuefire).**
-
-* Library or service name: description of use
-* ...
-
-**If there's anything else you would like to disclose about how your project
-relied on external code, expertise, or anything else, please disclose that
-here:**
-
-...
+* **Google Gemini** (`@google/genai`) extracts ingredients and instructions from recipe photos. Kitchen also uses it to adjust recipes and suggest ingredient substitutions with updated quantities.
+* **Cloudflare R2** stores recipe and profile photos. The server uploads and retrieves images through R2’s S3-compatible API using `@aws-sdk/client-s3`.
