@@ -5,8 +5,8 @@ CSCI 5117, Fall 2026, [assignment description](https://canvas.umn.edu/courses/57
 ## App Info:
 
 * Team Name: Brain Underflow
-* App Name: TODO
-* App Link: <https://TODO.com/>
+* App Name: yes, Chef!
+* App Link: https://developing-the-interactive-web-proj-omega.vercel.app/home
 
 ### Students
 
@@ -20,15 +20,11 @@ CSCI 5117, Fall 2026, [assignment description](https://canvas.umn.edu/courses/57
 **Describe the most challenging features you implemented
 (one sentence per bullet, maximum 4 bullets):**
 
-* ...
-
 Which (if any) device integration(s) does your app support?
 
-* ...
 
 Which (if any) progressive web app feature(s) does your app support?
 
-* ...
 
 
 
