@@ -121,18 +121,18 @@ My recipes page
 
 Add a new recipe.
 
-### 6. Recipe Details
+### 6. Recipe variations
 
 <img width="1710" height="982" alt="Screenshot 2026-12-23 at 1 51 37 PM" src="https://github.com/user-attachments/assets/6ea6c037-4da5-4ada-a747-170eed6cb0d1" />
 
+Different variations of a recipe
 
 
-This is the recipe page
 
-### 7. Recipe Version
+### 7. Recipe page
 
 <img width="1710" height="982" alt="Screenshot 2026-12-23 at 1 51 45 PM" src="https://github.com/user-attachments/assets/55912f43-0ef2-4bae-97dc-c780a159bf24" />
-Different variations of a recipe
+This is the recipe page
 
 ### 8. Kitchen
 
