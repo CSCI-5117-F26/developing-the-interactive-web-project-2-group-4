@@ -6,8 +6,8 @@ CSCI 5117, Fall 2026, [assignment description](https://canvas.umn.edu/courses/57
 ## App Info:
 
 * Team Name: Brain Underflow
-* App Name: Yes,Chef!
-* App Link: <https://developing-the-interactive-web-proj-omega.vercel.app/home>
+* App Name: yes, Chef!
+* App Link: https://developing-the-interactive-web-proj-omega.vercel.app/home
 
 ### Students
 
@@ -21,15 +21,18 @@ CSCI 5117, Fall 2026, [assignment description](https://canvas.umn.edu/courses/57
 **Describe the most challenging features you implemented
 (one sentence per bullet, maximum 4 bullets):**
 
-* ...
+* Photo-to-recipe import: the user uploads or takes a photo of a recipe, the browser shrinks it, and Gemini turns it into structured JSON, which is checked before it is saved as a new recipe or variation.
+* The Kitchen workspace uses Gemini to rewrite a recipe from the user's settings, and also suggests ingredient swaps with recalculated amounts instead of assuming a 1:1 swap.
+* Recipe versioning: each recipe holds several variations that the user can create, import, edit, delete and mark as "best".
+* Ranked search across the user's own and posted recipes, matching titles, names, cuisine and course and scoring results by match quality and likes.
 
 Which (if any) device integration(s) does your app support?
 
-* ...
+* Camera: the "Take photo" option opens the device's rear camera so the user can photograph a recipe card or cookbook page and import it directly.
 
 Which (if any) progressive web app feature(s) does your app support?
 
-* ...
+* The app has no web app manifest or service worker, so it can't be installed and doesn't work offline. It does show a notice when the connection drops.
 
 
 
